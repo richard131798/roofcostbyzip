@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="rc-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0A2540"/>
+      <stop offset="100%" stop-color="#1C1E54"/>
+    </linearGradient>
+    <linearGradient id="rc-indigo" x1="12" y1="16" x2="52" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7A73FF"/>
+      <stop offset="100%" stop-color="#635BFF"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#rc-bg)"/>
+  <!-- Architectural Gable Roof -->
+  <path d="M10 31L32 13L54 31" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M17 29.5L32 17.5L47 29.5" stroke="url(#rc-indigo)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- ZIP Location Pin inside house frame -->
+  <path d="M32 28C27.58 28 24 31.58 24 36C24 41.5 32 50 32 50C32 50 40 41.5 40 36C40 31.58 36.42 28 32 28Z" fill="#635BFF"/>
+  <circle cx="32" cy="36" r="3.5" fill="#00D4AA"/>
+</svg>

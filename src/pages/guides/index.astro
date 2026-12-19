@@ -1,0 +1,176 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AuthorityCitations from '../../components/AuthorityCitations.astro';
+import AffiliateShowcase from '../../components/AffiliateShowcase.astro';
+import { SITE } from '../../config/site';
+import { ROOF_GUIDES } from '../../data/guides-data';
+
+const faqs = [
+  {
+    q: 'How many quotes should a homeowner collect before signing a roof contract?',
+    a: 'Collect 3 itemized written bids from licensed local contractors using identical material, underlayment, and flashing specifications.',
+  },
+  {
+    q: 'What is the single biggest surprise cost during a roof replacement?',
+    a: 'Rotted OSB or plank roof decking discovered after tear-off, typically billed at $75 to $115 per 4x8 sheet installed.',
+  },
+];
+
+const listLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: '2026 Homeowner Roof Replacement Guides',
+  numberOfItems: ROOF_GUIDES.length,
+  itemListElement: ROOF_GUIDES.map((g, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: g.title,
+    url: `${SITE.url}/guides/${g.slug}/`,
+  })),
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Guides', item: `${SITE.url}/guides/` },
+  ],
+};
+---
+
+<BaseLayout
+  title="Homeowner Roof Cost & Claim Guides (2026)"
+  description="Practical 2026 homeowner roofing guides: cost per square benchmarks, insurance claim checklists, comparing 3 roofer quotes, and metal vs asphalt ROI."
+  jsonLd={[listLd, faqLd, breadcrumbLd]}
+>
+  <section class="stripe-mesh-hero border-b py-10 sm:py-14" style="border-color:var(--border)">
+    <div class="mx-auto max-w-5xl px-4 sm:px-6 space-y-4">
+      <div class="text-xs font-medium" style="color:var(--muted)">
+        <a href="/" class="hover:underline">Home</a> / <span style="color:var(--ink)">Guides</span>
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-light tracking-[-0.03em]" style="color:var(--ink)">
+        2026 Homeowner Roof Replacement Guides
+      </h1>
+      <p class="text-sm sm:text-base max-w-2xl leading-relaxed" style="color:var(--ink-secondary)">
+        Hard-number bid checklists, insurance RCV vs. ACV payout math, and 30-year material ROI comparisons designed to save homeowners $2,000–$6,000 on contractor bids.
+      </p>
+      <div class="pt-1 flex flex-wrap gap-2.5">
+        <a href="/calculator/" class="ui-btn-primary px-5 py-2.5 text-xs sm:text-sm">Launch ZIP Calculator →</a>
+        <a href="/states/" class="ui-btn-secondary px-5 py-2.5 text-xs sm:text-sm">50-State Labor Index</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="py-10 sm:py-14">
+    <div class="mx-auto max-w-5xl px-4 sm:px-6 space-y-10">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {ROOF_GUIDES.map((g) => (
+          <a href={`/guides/${g.slug}/`} class="ui-card p-6 flex flex-col justify-between gap-4 no-underline">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-semibold uppercase tracking-wider" style="color:var(--accent)">{g.category}</span>
+                <span style="color:var(--muted)">{g.readTime}</span>
+              </div>
+              <h2 class="text-xl font-semibold" style="color:var(--ink)">{g.title}</h2>
+              <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--ink-secondary)">{g.quickAnswer}</p>
+            </div>
+            <span class="text-xs font-semibold" style="color:var(--accent)">Read full guide &amp; checklist →</span>
+          </a>
+        ))}
+      </div>
+
+      <!-- Quick Reference Table -->
+      <div class="space-y-3">
+        <h2 class="text-2xl font-light tracking-[-0.02em]" style="color:var(--ink)">
+          Quick 2026 Homeowner Benchmark Summary
+        </h2>
+        <div class="overflow-x-auto ui-card">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr style="background:var(--surface-alt);color:var(--muted)">
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Topic</th>
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">2026 Target Benchmark</th>
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Key Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y" style="border-color:var(--border)">
+              <tr>
+                <td class="px-4 py-3 font-semibold" style="color:var(--ink)">Architectural Asphalt</td>
+                <td class="px-4 py-3 tnum">$490 – $640 / square installed</td>
+                <td class="px-4 py-3"><a href="/guides/roof-cost-per-square-2026/" style="color:var(--accent)" class="underline">Cost per square guide</a></td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3 font-semibold" style="color:var(--ink)">Contractor Deposit</td>
+                <td class="px-4 py-3 tnum">20% – 33% max upfront</td>
+                <td class="px-4 py-3"><a href="/guides/how-to-compare-roofer-quotes/" style="color:var(--accent)" class="underline">3-quote audit matrix</a></td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3 font-semibold" style="color:var(--ink)">Metal Break-Even</td>
+                <td class="px-4 py-3 tnum">18 – 22 years holding period</td>
+                <td class="px-4 py-3"><a href="/guides/metal-vs-asphalt-roi/" style="color:var(--accent)" class="underline">30-year ROI math</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Who Should Skip / When to Call a Licensed Structural Engineer -->
+      <div class="rounded-xl p-5 border space-y-2" style="background:var(--surface-cream);border-color:var(--border)">
+        <h2 class="text-base sm:text-lg font-semibold" style="color:var(--ink)">
+          Who Should Skip Self-Inspection / When to Call a Licensed Structural Engineer
+        </h2>
+        <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--ink-secondary)">
+          Skip climbing onto steep pitches (7/12 or steeper), wet shingles, or brittle clay tiles yourself—photograph damage from the ground with binoculars or request a drone inspection. Stop standard contractor bidding and call a licensed structural engineer whenever you notice bowed rafters, a dipping ridge beam, spreading exterior walls, or active roof-deck rot across multiple trusses.
+        </p>
+      </div>
+
+      <!-- Authoritative Code & Industry Citations -->
+      <AuthorityCitations contextLabel="NRCA, ICC, Energy Star & FEMA Standards" compact={true} />
+
+      <!-- Contextual Conversion & Local Quote Strip -->
+      <AffiliateShowcase
+        compact={true}
+        sourceTag="guides_hub"
+        heading="Compare 3 Vetted Local Roofers & DIY Inspection Tools"
+        subheading="Apply these 2026 homeowner checklists to 3 written contractor bids in your ZIP code before paying a deposit."
+      />
+
+      <!-- Quick ZIP Jump + FAQs -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="ui-card p-5 space-y-3">
+          <h2 class="text-lg font-semibold" style="color:var(--ink)">Quick ZIP Cost Check</h2>
+          <ul class="space-y-1.5 text-xs list-disc pl-4" style="color:var(--ink-secondary)">
+            <li>Includes 50-state RSMeans labor indexes (0.84× to 1.38×).</li>
+            <li>Models 4/12, 6/12, 9/12, and 12/12 slope multipliers.</li>
+            <li>Exports 1200×630 PNG bid cards and contractor checklists.</li>
+          </ul>
+          <form action="/calculator/" method="get" class="flex items-center gap-2 pt-1">
+            <input type="text" name="zip" value="75201" maxlength="5" aria-label="ZIP code" class="ui-input tnum w-28 px-3 py-2 text-xs font-semibold" />
+            <button type="submit" class="ui-btn-primary px-4 py-2 text-xs font-semibold cursor-pointer">Open Calculator →</button>
+          </form>
+        </div>
+
+        <div class="space-y-2.5">
+          <h2 class="text-lg font-semibold" style="color:var(--ink)">Guide FAQs</h2>
+          {faqs.map((f) => (
+            <details class="ui-card p-4">
+              <summary class="cursor-pointer text-xs sm:text-sm font-semibold" style="color:var(--ink)">{f.q}</summary>
+              <p class="mt-2 text-xs leading-relaxed" style="color:var(--ink-secondary)">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

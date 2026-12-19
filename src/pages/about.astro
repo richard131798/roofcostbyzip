@@ -1,0 +1,54 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+
+const aboutLd = {
+  '@context': 'https://schema.org',
+  '@type': 'AboutPage',
+  name: `About ${SITE.name}`,
+  url: `${SITE.url}/about/`,
+  mainEntity: {
+    '@type': 'Organization',
+    name: SITE.name,
+    url: SITE.url,
+    logo: `${SITE.url}/og-cover.png`,
+    email: SITE.email,
+    description: SITE.description,
+  },
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'About', item: `${SITE.url}/about/` },
+  ],
+};
+---
+
+<BaseLayout
+  title={`About ${SITE.name}`}
+  description="About RoofCostByZIP — independent 2026 US roof replacement cost estimator calibrated by 5-digit ZIP code, RSMeans labor index, and building codes."
+  jsonLd={[aboutLd, breadcrumbLd]}
+>
+  <section class="mx-auto max-w-3xl px-4 py-14 sm:px-6 space-y-5 text-sm leading-relaxed" style="color:var(--ink-secondary)">
+    <h1 class="text-3xl font-light tracking-[-0.02em]" style="color:var(--ink)">About {SITE.name}</h1>
+    <p>
+      <strong>{SITE.name}</strong> is an independent residential roofing cost benchmark built to help US homeowners verify contractor quotes before signing a $12,000 to $35,000 contract.
+    </p>
+    <p>
+      Instead of hiding pricing behind mandatory phone-number lead walls, our 3-step estimator runs instantly in your browser—mapping all 50 US states by 3-digit ZIP prefix to RSMeans-calibrated regional labor multipliers, pitch geometry, and municipal permit averages.
+    </p>
+    <div class="ui-card p-5 space-y-2">
+      <h2 class="text-base font-semibold" style="color:var(--ink)">Editorial Independence &amp; Disclosure</h2>
+      <p class="text-xs leading-relaxed">
+        RoofCostByZIP is free to use. We may earn a referral fee when homeowners click vetted quote-matching links (Angi, Modernize) or purchase inspection tools via Amazon links (As an Amazon Associate I earn from qualifying purchases). Partner relationships never alter our regional cost formulas.
+      </p>
+    </div>
+    <p>
+      Questions, local labor index corrections, or data inquiries? Email us at{' '}
+      <a href={`mailto:${SITE.email}`} class="font-semibold underline" style="color:var(--accent)">{SITE.email}</a>.
+    </p>
+  </section>
+</BaseLayout>

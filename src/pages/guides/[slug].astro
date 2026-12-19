@@ -1,0 +1,233 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AuthorityCitations from '../../components/AuthorityCitations.astro';
+import { SITE } from '../../config/site';
+import { ROOF_GUIDES, type RoofGuide } from '../../data/guides-data';
+
+export function getStaticPaths() {
+  return ROOF_GUIDES.map((guide) => ({
+    params: { slug: guide.slug },
+    props: { guide },
+  }));
+}
+
+interface Props {
+  guide: RoofGuide;
+}
+
+const { guide } = Astro.props;
+const others = ROOF_GUIDES.filter((g) => g.slug !== guide.slug);
+
+const articleLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: guide.seoTitle,
+  description: guide.description,
+  datePublished: guide.updated,
+  dateModified: guide.updated,
+  author: { '@type': 'Organization', name: SITE.name },
+  publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: guide.faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Guides', item: `${SITE.url}/guides/` },
+    { '@type': 'ListItem', position: 3, name: guide.title, item: `${SITE.url}/guides/${guide.slug}/` },
+  ],
+};
+---
+
+<BaseLayout
+  title={guide.seoTitle}
+  description={guide.description}
+  jsonLd={[articleLd, faqLd, breadcrumbLd]}
+>
+  <article class="py-10 sm:py-14">
+    <div class="mx-auto max-w-4xl px-4 sm:px-6 space-y-8">
+      <!-- Breadcrumb & Title -->
+      <header class="space-y-3 border-b pb-6" style="border-color:var(--border)">
+        <div class="text-xs font-medium" style="color:var(--muted)">
+          <a href="/" class="hover:underline">Home</a> / <a href="/guides/" class="hover:underline">Guides</a> / <span style="color:var(--ink)">{guide.category}</span>
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-light tracking-[-0.025em] leading-tight" style="color:var(--ink)">
+          {guide.title}
+        </h1>
+        <div class="flex flex-wrap items-center gap-3 text-xs" style="color:var(--muted)">
+          <span>Updated {guide.updated}</span>
+          <span>•</span>
+          <span>{guide.readTime}</span>
+          <span>•</span>
+          <a href={`/calculator/?zip=${guide.ctaZip}&material=${guide.ctaMaterial}`} class="font-semibold" style="color:var(--accent)">
+            {guide.ctaLabel}
+          </a>
+        </div>
+      </header>
+
+      <!-- Above-the-Fold Answer-First Summary Box -->
+      <div class="rounded-xl p-5 border space-y-1.5" style="background:var(--accent-soft);border-color:color-mix(in srgb, var(--accent) 30%, var(--border))">
+        <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--accent)">Direct 2026 Answer</div>
+        <p class="text-sm leading-relaxed font-medium" style="color:var(--ink)">
+          {guide.quickAnswer}
+        </p>
+      </div>
+
+      <!-- Hard-Data Comparison Table -->
+      <div class="space-y-2.5">
+        <h2 class="text-xl sm:text-2xl font-light tracking-[-0.02em]" style="color:var(--ink)">{guide.tableTitle}</h2>
+        <div class="overflow-x-auto ui-card">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr style="background:var(--surface-alt);color:var(--muted)">
+                {guide.tableHeaders.map((h) => (
+                  <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody class="divide-y" style="border-color:var(--border)">
+              {guide.tableRows.map((row) => (
+                <tr>
+                  {row.map((cell, i) => (
+                    <td class={`px-4 py-3 ${i === 0 ? 'font-semibold' : 'tnum'}`} style={i === 0 ? 'color:var(--ink)' : 'color:var(--ink-secondary)'}>
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Guide Body Sections -->
+      <div class="space-y-7">
+        {guide.sections.map((sec) => (
+          <section class="space-y-3">
+            <h2 class="text-xl sm:text-2xl font-light tracking-[-0.02em]" style="color:var(--ink)">{sec.heading}</h2>
+            {sec.paragraphs.map((p) => (
+              <p class="text-sm sm:text-[15px] leading-relaxed" style="color:var(--ink-secondary)">{p}</p>
+            ))}
+            {sec.bullets && (
+              <ul class="space-y-2 text-sm list-disc pl-5 leading-relaxed pt-1" style="color:var(--ink-secondary)">
+                {sec.bullets.map((b) => <li>{b}</li>)}
+              </ul>
+            )}
+          </section>
+        ))}
+      </div>
+
+      <!-- Decisive Skip / Structural Engineer Callout -->
+      <div class="rounded-xl p-5 border space-y-2" style="background:var(--surface-cream);border-color:var(--border)">
+        <h2 class="text-base sm:text-lg font-semibold" style="color:var(--ink)">
+          {guide.skipOrWarningTitle} — When to Call a Licensed Structural Engineer
+        </h2>
+        <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--ink-secondary)">
+          {guide.skipOrWarningBody} If you spot a sagging ridge line, cracked ceiling joists, storm-impacted rafters, or plan to switch from lightweight asphalt shingles to 900+ lb/sq clay or concrete tile, stop contractor bidding and hire a licensed structural engineer first.
+        </p>
+      </div>
+
+      <!-- Authoritative Code & Industry Citations -->
+      <AuthorityCitations contextLabel="Roofing Industry & Code References" compact={true} />
+
+      <!-- Interactive Copyable Checklist Box -->
+      <div class="ui-card p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-semibold" style="color:var(--ink)">{guide.copyBoxTitle}</h2>
+          <button
+            type="button"
+            id="guide-copy-btn"
+            class="ui-btn-secondary px-3.5 py-1.5 text-xs cursor-pointer"
+          >
+            Copy Checklist
+          </button>
+        </div>
+        <pre id="guide-copy-text" class="rounded-lg p-3.5 text-xs font-mono whitespace-pre-wrap overflow-x-auto border" style="background:var(--surface-alt);border-color:var(--border);color:var(--ink)">{guide.copyBoxText}</pre>
+      </div>
+
+      <!-- Contextual Calculator & Contractor CTA -->
+      <div class="ui-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4" style="background:var(--surface-alt)">
+        <div class="space-y-1">
+          <div class="text-sm font-semibold" style="color:var(--ink)">Benchmark Your ZIP Before Calling Roofers</div>
+          <p class="text-xs" style="color:var(--muted)">Get itemized 2026 labor, material, and tear-off pricing or compare 3 vetted local bids.</p>
+        </div>
+        <div class="flex flex-wrap gap-2 shrink-0">
+          <a href={`/calculator/?zip=${guide.ctaZip}&material=${guide.ctaMaterial}`} class="ui-btn-primary px-4 py-2 text-xs font-semibold">
+            {guide.ctaLabel}
+          </a>
+          <a href="/api/go?p=modernize-roof&pos=guide_cta" target="_blank" rel="sponsored nofollow noopener" class="ui-btn-secondary px-4 py-2 text-xs font-semibold">
+            Compare 3 Local Bids
+          </a>
+        </div>
+      </div>
+
+      <!-- FAQs -->
+      <div class="space-y-3">
+        <h2 class="text-2xl font-light tracking-[-0.02em]" style="color:var(--ink)">Frequently Asked Questions</h2>
+        <div class="space-y-2.5">
+          {guide.faqs.map((f) => (
+            <details class="ui-card p-4">
+              <summary class="cursor-pointer text-sm font-semibold" style="color:var(--ink)">{f.q}</summary>
+              <p class="mt-2 text-xs sm:text-sm leading-relaxed" style="color:var(--ink-secondary)">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+
+      <!-- Related Guides & Internal Links -->
+      <div class="border-t pt-6 flex flex-wrap items-center justify-between gap-3 text-xs" style="border-color:var(--border)">
+        <span style="color:var(--muted)">More guides:</span>
+        <div class="flex flex-wrap gap-3">
+          {others.map((o) => (
+            <a href={`/guides/${o.slug}/`} class="font-medium hover:underline" style="color:var(--accent)">{o.title}</a>
+          ))}
+          <a href="/states/" class="font-medium hover:underline" style="color:var(--accent)">50-State Index</a>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <script is:inline>
+    (function () {
+      const btn = document.getElementById('guide-copy-btn');
+      const pre = document.getElementById('guide-copy-text');
+      if (!btn || !pre) return;
+      btn.addEventListener('click', async () => {
+        const text = pre.textContent || '';
+        let ok = false;
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+          }
+        } catch (e) {}
+        if (!ok) {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.top = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+          } catch (e) {}
+        }
+        btn.textContent = ok ? 'Copied!' : 'Copy Failed';
+        setTimeout(() => { btn.textContent = 'Copy Checklist'; }, 2200);
+      });
+    })();
+  </script>
+</BaseLayout>

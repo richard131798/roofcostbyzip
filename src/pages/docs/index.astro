@@ -1,0 +1,272 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AuthorityCitations from '../../components/AuthorityCitations.astro';
+import AffiliateShowcase from '../../components/AffiliateShowcase.astro';
+import { SITE } from '../../config/site';
+import { ROOF_GUIDES } from '../../data/guides-data';
+import { DEEP_STATE_PROFILES, US_STATE_INDEX, calculateRoofEstimate } from '../../data/roof-data';
+
+const regionalBenchmarks = DEEP_STATE_PROFILES.slice(0, 8).map((profile) => {
+  const st = US_STATE_INDEX.find((s) => s.code === profile.code)!;
+  const asphalt = calculateRoofEstimate({
+    zip: profile.sampleZip,
+    sqft: 2000,
+    stories: 1,
+    pitchId: '6',
+    materialId: 'asphalt',
+    layers: 1,
+  });
+  const metal = calculateRoofEstimate({
+    zip: profile.sampleZip,
+    sqft: 2000,
+    stories: 1,
+    pitchId: '6',
+    materialId: 'metal',
+    layers: 1,
+  });
+  return {
+    code: profile.code,
+    name: profile.name,
+    slug: profile.slug,
+    sampleZip: profile.sampleZip,
+    laborIndex: st.laborIndex,
+    avgPermitUsd: st.avgPermitUsd,
+    codeTag: profile.codeTag,
+    asphaltTypical: asphalt.typicalTotal,
+    asphaltPerSq: asphalt.costPerSquare,
+    metalTypical: metal.typicalTotal,
+  };
+});
+
+const faqs = [
+  {
+    q: 'How often does RoofCostByZIP update its state labor multipliers?',
+    a: 'We calibrate regional labor multipliers annually against RSMeans-style construction labor indexes, material wholesale pricing shifts, and municipal residential permit schedules.',
+  },
+  {
+    q: 'Can AI agents query RoofCostByZIP estimates via MCP?',
+    a: 'Yes. RoofCostByZIP exposes a read-only JSON-RPC 2.0 Streamable HTTP endpoint at /mcp with estimate_roof_cost_by_zip, lookup_state_roof_index, and compare_roofing_materials.',
+  },
+];
+
+const collectionLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'RoofCostByZIP 2026 Pricing Methodology, Regional Data & API Docs',
+  description: 'RoofCostByZIP pricing formulas, RSMeans regional labor index methodology, regional cost comparison benchmarks, URL preset parameters, and read-only MCP tools.',
+  url: `${SITE.url}/docs/`,
+  isPartOf: { '@type': 'WebSite', name: SITE.name, url: SITE.url },
+  mainEntity: {
+    '@type': 'ItemList',
+    name: 'RoofCostByZIP Documentation & Research Notes',
+    itemListElement: ROOF_GUIDES.map((g, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: g.title,
+      url: `${SITE.url}/guides/${g.slug}/`,
+    })),
+  },
+};
+
+const listLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'RoofCostByZIP Documentation & Research Notes',
+  itemListElement: ROOF_GUIDES.map((g, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: g.title,
+    url: `${SITE.url}/guides/${g.slug}/`,
+  })),
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Docs', item: `${SITE.url}/docs/` },
+  ],
+};
+---
+
+<BaseLayout
+  title="Roofing Pricing Methodology & Docs (2026)"
+  description="RoofCostByZIP pricing formulas, RSMeans regional labor index methodology, URL preset parameters, embeddable iframe docs, and read-only MCP tools."
+  jsonLd={[collectionLd, listLd, faqLd, breadcrumbLd]}
+>
+  <section class="stripe-mesh-hero border-b py-10 sm:py-14" style="border-color:var(--border)">
+    <div class="mx-auto max-w-5xl px-4 sm:px-6 space-y-4">
+      <div class="text-xs font-medium" style="color:var(--muted)">
+        <a href="/" class="hover:underline">Home</a> / <span style="color:var(--ink)">Docs</span>
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-light tracking-[-0.03em]" style="color:var(--ink)">
+        Methodology, Pricing Formulas &amp; Docs
+      </h1>
+      <p class="text-sm sm:text-base max-w-2xl leading-relaxed" style="color:var(--ink-secondary)">
+        Full mathematical transparency behind our 2026 US roof replacement cost engine, URL deep-linking parameters, iframe embeds, and read-only MCP tools.
+      </p>
+      <div class="pt-1 flex flex-wrap gap-2.5">
+        <a href="/calculator/" class="ui-btn-primary px-5 py-2.5 text-xs sm:text-sm">Open Calculator →</a>
+        <a href="/guides/" class="ui-btn-secondary px-5 py-2.5 text-xs sm:text-sm">Homeowner Guides</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="py-10 sm:py-14">
+    <div class="mx-auto max-w-5xl px-4 sm:px-6 space-y-10">
+      <!-- Core Cost Equation -->
+      <div class="ui-card p-6 space-y-4">
+        <h2 class="text-2xl font-light tracking-[-0.02em]" style="color:var(--ink)">Core 2026 Estimation Formula &amp; Worked Example</h2>
+        <p class="text-sm leading-relaxed" style="color:var(--ink-secondary)">
+          Every quote separates fixed national material wholesale averages ($235/sq for architectural asphalt, $540/sq for 24-gauge standing seam metal, $640/sq for clay/concrete barrel tile) from regionally adjusted crew labor, steep-slope safety staging, tear-off disposal, and municipal permit allowances:
+        </p>
+        <pre class="rounded-lg p-4 text-xs font-mono overflow-x-auto border" style="background:var(--surface-alt);border-color:var(--border);color:var(--ink)"><code>Squares = (Footprint_SqFt × Pitch_Multiplier × Waste_Factor) / 100
+Materials = Squares × Material_Per_Sq
+Labor = Squares × Base_Labor_Per_Sq × State_Labor_Index × Pitch_Labor_Mult × Story_Mult
+TearOff = Squares × Layer_Rate × (0.65 + 0.35 × State_Labor_Index)
+Typical_Total = Materials + Labor + TearOff + (State_Permit_Avg + Squares × $38)</code></pre>
+        <div class="rounded-lg p-4 border text-xs sm:text-sm space-y-2" style="background:var(--surface-alt);border-color:var(--border);color:var(--ink-secondary)">
+          <div class="font-semibold" style="color:var(--ink)">Worked 2026 Verification Example (Miami, FL · ZIP 33101)</div>
+          <p>
+            A single-story 2,000 sq ft footprint at a 6/12 roof pitch (1.118× area multiplier) with 10% hip-and-valley waste measures <strong>24.6 roofing squares</strong>. Multiplying 24.6 squares by $235/sq architectural shingle material equals <strong>$5,781</strong>. Regional crew labor ($255/sq × 1.06 FL labor index × 1.06 pitch factor) equals <strong>$7,048</strong>. Single-layer tear-off and dumpster haul-away adds <strong>$1,557</strong>, and the $590 Florida municipal permit plus synthetic underlayment ($38/sq) adds <strong>$1,525</strong>, producing a calibrated typical total near <strong>$15,911</strong> (Low bid −14%, High bid +19%).
+          </p>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>Story Staging Multiplier:</strong> 1-story = 1.00×, 2-story = 1.08×, 3-story = 1.18× installation labor.</li>
+            <li><strong>Tear-Off Layer Rate:</strong> 1 existing layer = $62/sq base; 2 existing layers = $105/sq base adjusted for local disposal.</li>
+            <li><strong>Waste &amp; Slope Factors:</strong> Steep-slope roofs apply a 10% hip-and-valley waste factor (1.10×) on top of pitch multipliers (1.054× at 4/12 up to 1.414× at 12/12); low-slope TPO flat roofs apply a 6% seam-overlap waste factor (1.06×).</li>
+            <li><strong>Permit &amp; Underlayment Allowance:</strong> Combines each state&apos;s average municipal building permit fee ($230–$780) with $38/sq for synthetic underlayment, starter strip, ridge cap, and drip edge flashing.</li>
+            <li><strong>Read-Only MCP Endpoint:</strong> AI agents can query <code>POST /mcp</code> (JSON-RPC 2.0, 30 req/min rate limit) using <code>estimate_roof_cost_by_zip</code>, <code>lookup_state_roof_index</code>, and <code>compare_roofing_materials</code>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Hard-Data Regional Cost Comparison Table -->
+      <div class="space-y-3">
+        <div class="space-y-1.5">
+          <h2 class="text-2xl font-light tracking-[-0.02em]" style="color:var(--ink)">
+            2026 Regional Roof Replacement Cost Comparison Table (2,000 sq ft / 6/12 Pitch)
+          </h2>
+          <p class="text-xs sm:text-sm leading-relaxed max-w-3xl" style="color:var(--ink-secondary)">
+            Identical 24.6-square single-story roof replacements swing by more than $4,200 across major US metros due to RSMeans regional crew labor indexes (0.91× in Texas up to 1.32× in New York), landfill tipping fees, and local hurricane, hail, or Cool Roof inspection mandates.
+          </p>
+        </div>
+        <div class="overflow-x-auto ui-card">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr style="background:var(--surface-alt);color:var(--muted)">
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">State (ZIP)</th>
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Labor Index</th>
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Avg Permit</th>
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider text-right">Asphalt Typical</th>
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider text-right">Metal Typical</th>
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Primary Code Standard</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y" style="border-color:var(--border)">
+              {regionalBenchmarks.map((row) => (
+                <tr>
+                  <td class="px-4 py-2.5 font-semibold" style="color:var(--ink)">
+                    <a href={`/states/${row.slug}/`} style="color:var(--accent)" class="hover:underline">
+                      {row.name} ({row.sampleZip})
+                    </a>
+                  </td>
+                  <td class="px-4 py-2.5 tnum">{row.laborIndex.toFixed(2)}×</td>
+                  <td class="px-4 py-2.5 tnum">${row.avgPermitUsd}</td>
+                  <td class="px-4 py-2.5 text-right tnum font-bold" style="color:var(--ink)">${row.asphaltTypical.toLocaleString()}</td>
+                  <td class="px-4 py-2.5 text-right tnum" style="color:var(--ink-secondary)">${row.metalTypical.toLocaleString()}</td>
+                  <td class="px-4 py-2.5 text-xs" style="color:var(--muted)">{row.codeTag}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- URL Parameter Reference Table -->
+      <div class="space-y-3">
+        <h2 class="text-2xl font-light tracking-[-0.02em]" style="color:var(--ink)">URL Preset &amp; Embed Parameters</h2>
+        <div class="overflow-x-auto ui-card">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr style="background:var(--surface-alt);color:var(--muted)">
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Parameter</th>
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Allowed Values</th>
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Example</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y" style="border-color:var(--border)">
+              <tr>
+                <td class="px-4 py-3 font-mono font-semibold" style="color:var(--accent)">zip</td>
+                <td class="px-4 py-3">Any 5-digit US ZIP code (00501–99950)</td>
+                <td class="px-4 py-3 font-mono text-xs">?zip=33101</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3 font-mono font-semibold" style="color:var(--accent)">sqft</td>
+                <td class="px-4 py-3">1000 to 4500 (roofed footprint sq ft)</td>
+                <td class="px-4 py-3 font-mono text-xs">&amp;sqft=2200</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3 font-mono font-semibold" style="color:var(--accent)">material</td>
+                <td class="px-4 py-3">asphalt, metal, tile, cedar, tpo</td>
+                <td class="px-4 py-3 font-mono text-xs">&amp;material=metal</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3 font-mono font-semibold" style="color:var(--accent)">pitch</td>
+                <td class="px-4 py-3">4, 6, 9, or 12 (slope per 12 in run)</td>
+                <td class="px-4 py-3 font-mono text-xs">&amp;pitch=9</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3 font-mono font-semibold" style="color:var(--accent)">embed</td>
+                <td class="px-4 py-3">1 (hides chrome for iframe widgets)</td>
+                <td class="px-4 py-3 font-mono text-xs">&amp;embed=1</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Who Should Skip / When to Call a Licensed Structural Engineer -->
+      <div class="rounded-xl p-5 border space-y-2" style="background:var(--surface-cream);border-color:var(--border)">
+        <h2 class="text-base sm:text-lg font-semibold" style="color:var(--ink)">
+          Who Should Skip Formula Estimates / When to Call a Licensed Structural Engineer
+        </h2>
+        <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--ink-secondary)">
+          Skip parametric cost formulas as your sole budget when your roof involves custom copper flashing, historic slate restoration, commercial multi-membrane ballasted roofs, or structural framing modifications. Always hire a licensed structural engineer before contractor bidding if rafters sag, ridge beams deflect, trusses show cracked gusset plates, or you plan to convert from asphalt shingles (~280 lbs/sq) to heavy clay or concrete barrel tile (850–1,100 lbs/sq).
+        </p>
+      </div>
+
+      <!-- Primary Citations & Read-Only MCP -->
+      <AuthorityCitations contextLabel="Primary Industry Data & Code Standards" />
+
+      <!-- Contextual Conversion & Local Quote Strip -->
+      <AffiliateShowcase
+        compact={true}
+        sourceTag="docs_hub"
+        heading="Put These 2026 Formulas to Work with Local Bids"
+        subheading="Compare 3 licensed roofers in your ZIP code or check attic decking moisture before requesting written bids."
+      />
+
+      <!-- Documentation FAQs -->
+      <div class="space-y-2.5">
+        <h2 class="text-lg font-semibold" style="color:var(--ink)">Documentation FAQs</h2>
+        {faqs.map((f) => (
+          <details class="ui-card p-4">
+            <summary class="cursor-pointer text-xs sm:text-sm font-semibold" style="color:var(--ink)">{f.q}</summary>
+            <p class="mt-2 text-xs leading-relaxed" style="color:var(--ink-secondary)">{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

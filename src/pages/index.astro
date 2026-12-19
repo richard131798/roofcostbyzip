@@ -1,0 +1,356 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import RoofQuoteWorkbench from '../components/RoofQuoteWorkbench.astro';
+import { SITE } from '../config/site';
+import {
+  US_STATE_INDEX,
+  DEEP_STATE_PROFILES,
+  ROOF_MATERIALS,
+  calculateRoofEstimate,
+} from '../data/roof-data';
+import { ROOF_GUIDES } from '../data/guides-data';
+
+const homeFaqs = [
+  {
+    q: 'How accurate is a 2026 roof replacement cost estimate by ZIP code?',
+    a: 'RoofCostByZIP calibrates regional labor rates using RSMeans-style state labor multipliers (ranging from 0.84x in Mississippi to 1.38x in Hawaii), municipal permit averages, and slope geometry. Most turnkey contractor bids fall within our Low-to-High range before custom decking rot or chimney rebuilds.',
+  },
+  {
+    q: 'What is the national average cost to replace a 2,000 sq ft roof in 2026?',
+    a: 'For a 2,000 sq ft single-story footprint at a 6/12 pitch (24.6 roofing squares), architectural asphalt shingles average $12,800 to $15,200 nationally, standing seam metal averages $25,800 to $31,400, and clay or concrete tile averages $30,200 to $37,500.',
+  },
+  {
+    q: 'Why does roof pitch increase both material and labor costs?',
+    a: 'Steeper slopes expand total roof surface area (a 12/12 pitch has 41.4% more surface area than the floor footprint) and require harnesses, roof jacks, and slower shingle loading, adding 18% to 34% to installation labor.',
+  },
+  {
+    q: 'Does RoofCostByZIP require a phone number or account signup?',
+    a: 'No. Every ZIP calculation, itemized bid breakdown, SVG pitch diagram, and 1200x630 PNG bid card runs locally in your browser with zero signup. You can optionally save your bid or compare vetted local roofers.',
+  },
+];
+
+const webAppLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'RoofCostByZIP 2026 Roof Replacement Cost Calculator',
+  url: `${SITE.url}/`,
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Any',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description: SITE.description,
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: homeFaqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+  ],
+};
+
+const stateRows = US_STATE_INDEX.map((st) => {
+  const est = calculateRoofEstimate({
+    zip: st.sampleZip,
+    sqft: 2000,
+    stories: 1,
+    pitchId: '6',
+    materialId: 'asphalt',
+    layers: 1,
+  });
+  return { ...st, typical2k: est.typicalTotal, perSq: est.costPerSquare };
+});
+---
+
+<BaseLayout
+  title="2026 Roof Replacement Cost Calculator by ZIP Code"
+  description="Calculate 2026 US roof replacement costs by 5-digit ZIP code. Compare 50-state labor indexes, pitch geometry, materials, and itemized contractor bids."
+  jsonLd={[webAppLd, faqLd, breadcrumbLd]}
+  hideNextSteps={true}
+>
+  <!-- Stripe Atmospheric Gradient Mesh Hero + Above-the-Fold 3-Step Quote Funnel -->
+  <section class="stripe-mesh-hero border-b py-8 sm:py-12" style="border-color:var(--border)">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div class="max-w-3xl space-y-2.5">
+          <div class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-semibold tracking-wide" style="background:var(--surface);border:1px solid var(--border);color:var(--accent)">
+            <span class="inline-block h-1.5 w-1.5 rounded-full" style="background:var(--emerald-bright)"></span>
+            2026 US REGIONAL COST LEDGER · ALL 50 STATES
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-light tracking-[-0.03em] leading-[1.06]" style="color:var(--ink)">
+            Roof Replacement Cost Calculator by ZIP Code
+          </h1>
+          <p class="text-sm sm:text-base max-w-2xl leading-relaxed" style="color:var(--ink-secondary)">
+            Enter any 5-digit US ZIP code, footprint, and roof pitch to benchmark fair 2026 contractor quotes. Includes RSMeans regional labor multipliers, tear-off disposal, and municipal permit allowances.
+          </p>
+        </div>
+        <div class="hidden md:flex items-center gap-5 text-xs tnum shrink-0 pb-1">
+          <div>
+            <div style="color:var(--muted)">National Avg (2k sq ft)</div>
+            <div class="text-lg font-semibold" style="color:var(--ink)">$13,420</div>
+          </div>
+          <div class="h-8 w-px" style="background:var(--border)"></div>
+          <div>
+            <div style="color:var(--muted)">Labor Index Spread</div>
+            <div class="text-lg font-semibold" style="color:var(--emerald)">0.84× – 1.38×</div>
+          </div>
+        </div>
+      </div>
+
+      <RoofQuoteWorkbench defaultZip="33101" defaultSqft={2000} defaultMaterial="asphalt" defaultPitch="6" />
+    </div>
+  </section>
+
+  <!-- Featured 10 High-CPC State Deep Dives -->
+  <section class="py-12 sm:py-16" data-track-sec="featured_states">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div class="space-y-1">
+          <span class="text-[11px] font-semibold uppercase tracking-wider" style="color:var(--accent)">Regional Code &amp; Labor Guides</span>
+          <h2 class="text-2xl sm:text-3xl font-light tracking-[-0.02em]" style="color:var(--ink)">
+            Top 10 US State Roof Cost Benchmarks
+          </h2>
+        </div>
+        <a href="/states/" class="text-sm font-medium hover:opacity-75" style="color:var(--accent)">
+          View all 50 states →
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+        {DEEP_STATE_PROFILES.map((st) => {
+          const idx = US_STATE_INDEX.find((x) => x.code === st.code)!;
+          const est = calculateRoofEstimate({
+            zip: st.sampleZip,
+            sqft: 2000,
+            stories: 1,
+            pitchId: '6',
+            materialId: 'asphalt',
+            layers: 1,
+          });
+          return (
+            <a href={`/states/${st.slug}/`} class="ui-card p-4 flex flex-col justify-between gap-3 no-underline">
+              <div class="space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-wider" style="color:var(--accent)">{st.code}</span>
+                  <span class="tnum rounded-full px-2 py-0.5 text-[10px] font-semibold" style="background:var(--surface-alt);color:var(--ink-secondary)">
+                    {idx.laborIndex.toFixed(2)}× labor
+                  </span>
+                </div>
+                <div class="text-base font-semibold" style="color:var(--ink)">{st.name}</div>
+                <div class="text-[11px] line-clamp-2" style="color:var(--muted)">{idx.climateZone}</div>
+              </div>
+              <div class="border-t pt-2.5 flex items-baseline justify-between tnum" style="border-color:var(--border)">
+                <span class="text-sm font-bold" style="color:var(--ink)">${est.typicalTotal.toLocaleString()}</span>
+                <span class="text-[11px]" style="color:var(--muted)">2k sq ft avg</span>
+              </div>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 Roofing Materials Hard-Data Matrix -->
+  <section class="border-y py-12 sm:py-16" style="background:var(--surface-alt);border-color:var(--border)" data-track-sec="materials_matrix">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div class="space-y-1">
+          <span class="text-[11px] font-semibold uppercase tracking-wider" style="color:var(--accent)">Material Cost &amp; ROI</span>
+          <h2 class="text-2xl sm:text-3xl font-light tracking-[-0.02em]" style="color:var(--ink)">
+            2026 Roofing Material Cost Per Square
+          </h2>
+        </div>
+        <a href="/materials/" class="text-sm font-medium hover:opacity-75" style="color:var(--accent)">
+          Compare all materials →
+        </a>
+      </div>
+
+      <div class="overflow-x-auto ui-card">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead>
+            <tr style="background:var(--surface-alt);color:var(--muted)">
+              <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Material</th>
+              <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Material / Sq</th>
+              <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Base Labor / Sq</th>
+              <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Lifespan</th>
+              <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Wind Rating</th>
+              <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Resale ROI</th>
+              <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider text-right">Details</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y" style="border-color:var(--border)">
+            {ROOF_MATERIALS.map((m) => (
+              <tr>
+                <td class="px-4 py-3 font-semibold" style="color:var(--ink)">
+                  <a href={`/materials/${m.slug}/`} class="hover:underline">{m.name}</a>
+                </td>
+                <td class="px-4 py-3 tnum font-medium">${m.materialPerSq}</td>
+                <td class="px-4 py-3 tnum font-medium">${m.laborPerSq}</td>
+                <td class="px-4 py-3 tnum">{m.lifespanYears}</td>
+                <td class="px-4 py-3 tnum">{m.windRatingMph}</td>
+                <td class="px-4 py-3 tnum font-semibold" style="color:var(--emerald)">{m.roiRecoupPct}</td>
+                <td class="px-4 py-3 text-right">
+                  <a href={`/calculator/?material=${m.id}`} class="text-xs font-semibold" style="color:var(--accent)">
+                    Price in ZIP →
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 50-State Quick Reference Table -->
+  <section class="py-12 sm:py-16" data-track-sec="state_table_50">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div class="space-y-1">
+          <span class="text-[11px] font-semibold uppercase tracking-wider" style="color:var(--accent)">National Labor Directory</span>
+          <h2 class="text-2xl sm:text-3xl font-light tracking-[-0.02em]" style="color:var(--ink)">
+            50-State Roof Replacement Cost Table (2,000 sq ft)
+          </h2>
+          <p class="text-xs sm:text-sm" style="color:var(--muted)">
+            Benchmark for a 2,000 sq ft single-story footprint, 6/12 pitch (24.6 squares), architectural asphalt shingles, 1-layer tear-off, and state permit average.
+          </p>
+        </div>
+        <a href="/calculator/" class="ui-btn-secondary px-4 py-2 text-xs whitespace-nowrap">
+          Customize Your ZIP →
+        </a>
+      </div>
+
+      <div class="overflow-x-auto ui-card max-h-[420px] overflow-y-auto">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead class="sticky top-0 z-10" style="background:var(--surface-alt);color:var(--muted)">
+            <tr>
+              <th class="px-4 py-2.5 font-semibold text-[11px] uppercase tracking-wider">State</th>
+              <th class="px-4 py-2.5 font-semibold text-[11px] uppercase tracking-wider">Labor Index</th>
+              <th class="px-4 py-2.5 font-semibold text-[11px] uppercase tracking-wider">Avg Permit</th>
+              <th class="px-4 py-2.5 font-semibold text-[11px] uppercase tracking-wider hidden md:table-cell">Primary Climate Driver</th>
+              <th class="px-4 py-2.5 font-semibold text-[11px] uppercase tracking-wider text-right">2,000 sq ft Typical</th>
+              <th class="px-4 py-2.5 font-semibold text-[11px] uppercase tracking-wider text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y" style="border-color:var(--border)">
+            {stateRows.map((row) => (
+              <tr>
+                <td class="px-4 py-2.5 font-semibold" style="color:var(--ink)">
+                  {row.featured ? (
+                    <a href={`/states/${row.slug}/`} style="color:var(--accent)" class="hover:underline">
+                      {row.name} ({row.code})
+                    </a>
+                  ) : (
+                    <span>{row.name} ({row.code})</span>
+                  )}
+                </td>
+                <td class="px-4 py-2.5 tnum font-medium">{row.laborIndex.toFixed(2)}×</td>
+                <td class="px-4 py-2.5 tnum">${row.avgPermitUsd}</td>
+                <td class="px-4 py-2.5 hidden md:table-cell text-xs" style="color:var(--muted)">{row.climateZone}</td>
+                <td class="px-4 py-2.5 text-right tnum font-semibold" style="color:var(--ink)">${row.typical2k.toLocaleString()}</td>
+                <td class="px-4 py-2.5 text-right">
+                  <a href={`/calculator/?zip=${row.sampleZip}&sqft=2000&material=asphalt&pitch=6`} class="text-xs font-medium" style="color:var(--accent)">
+                    Load ZIP →
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Homeowner Guides -->
+  <section class="border-t py-12 sm:py-16" style="background:var(--surface-alt);border-color:var(--border)" data-track-sec="homeowner_guides">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div class="space-y-1">
+          <span class="text-[11px] font-semibold uppercase tracking-wider" style="color:var(--accent)">Field Guides</span>
+          <h2 class="text-2xl sm:text-3xl font-light tracking-[-0.02em]" style="color:var(--ink)">
+            Homeowner Roofing Bid &amp; Insurance Guides
+          </h2>
+        </div>
+        <a href="/guides/" class="text-sm font-medium hover:opacity-75" style="color:var(--accent)">All guides →</a>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {ROOF_GUIDES.map((g) => (
+          <a href={`/guides/${g.slug}/`} class="ui-card p-5 flex flex-col justify-between gap-3 no-underline">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-semibold uppercase tracking-wider" style="color:var(--accent)">{g.category}</span>
+                <span style="color:var(--muted)">{g.readTime}</span>
+              </div>
+              <h3 class="text-base font-semibold leading-snug" style="color:var(--ink)">{g.title}</h3>
+              <p class="text-xs leading-relaxed line-clamp-3" style="color:var(--muted)">{g.description}</p>
+            </div>
+            <span class="text-xs font-semibold" style="color:var(--accent)">Read guide →</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- E-E-A-T Methodology, Sources & FAQ -->
+  <section class="py-12 sm:py-16" data-track-sec="methodology_faq">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div class="lg:col-span-5 space-y-4">
+        <span class="text-[11px] font-semibold uppercase tracking-wider" style="color:var(--accent)">E-E-A-T Methodology &amp; Sources</span>
+        <h2 class="text-2xl font-light tracking-[-0.02em]" style="color:var(--ink)">
+          How Our 2026 ZIP Pricing Model Works
+        </h2>
+        <p class="text-sm leading-relaxed" style="color:var(--ink-secondary)">
+          Our estimator separates national wholesale material pricing from local crew labor, steep-slope rigging multipliers, waste factors, tear-off landfill disposal, and municipal building permits.
+        </p>
+
+        <details class="ui-card p-4 space-y-2.5" open>
+          <summary class="cursor-pointer text-sm font-semibold" style="color:var(--ink)">
+            Primary Industry &amp; Building-Code Sources
+          </summary>
+          <ul class="space-y-2 text-xs leading-relaxed pt-2 list-disc pl-4" style="color:var(--ink-secondary)">
+            <li>
+              <a href="https://www.nrca.net/" target="_blank" rel="noopener noreferrer" class="underline font-medium" style="color:var(--accent)">
+                National Roofing Contractors Association (NRCA)
+              </a> — Installation steep-slope manuals, underlayment specs, and ventilation ratios.
+            </li>
+            <li>
+              <a href="https://www.iccsafe.org/" target="_blank" rel="noopener noreferrer" class="underline font-medium" style="color:var(--accent)">
+                International Code Council (ICC / IRC Chapter 9)
+              </a> — Roof assemblies, ice-barrier zones, wind uplift nailing schedules, and re-roof tear-off rules.
+            </li>
+            <li>
+              <a href="https://www.energystar.gov/" target="_blank" rel="noopener noreferrer" class="underline font-medium" style="color:var(--accent)">
+                U.S. EPA Energy Star Cool Roof Guidelines
+              </a> — Solar reflectance standards and attic heat-gain reductions for Sun Belt climates.
+            </li>
+          </ul>
+        </details>
+      </div>
+
+      <div class="lg:col-span-7 space-y-3">
+        <span class="text-[11px] font-semibold uppercase tracking-wider" style="color:var(--accent)">Frequently Asked Questions</span>
+        <h2 class="text-2xl font-light tracking-[-0.02em]" style="color:var(--ink)">
+          Common 2026 Roof Cost Questions
+        </h2>
+        <div class="space-y-2.5 pt-1">
+          {homeFaqs.map((f) => (
+            <details class="ui-card p-4">
+              <summary class="cursor-pointer text-sm font-semibold" style="color:var(--ink)">{f.q}</summary>
+              <p class="mt-2 text-xs sm:text-sm leading-relaxed" style="color:var(--ink-secondary)">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

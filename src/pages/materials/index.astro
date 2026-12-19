@@ -1,0 +1,194 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AuthorityCitations from '../../components/AuthorityCitations.astro';
+import AffiliateShowcase from '../../components/AffiliateShowcase.astro';
+import { SITE } from '../../config/site';
+import { ROOF_MATERIALS, calculateRoofEstimate } from '../../data/roof-data';
+
+const faqs = [
+  {
+    q: 'Which roofing material has the lowest upfront cost in 2026?',
+    a: 'Architectural asphalt shingles have the lowest installed cost at $490–$640 per square ($12,800–$15,200 for a 2,000 sq ft home) and highest 5-year resale recoup at 61%–68%.',
+  },
+  {
+    q: 'Which roofing material lasts the longest without replacement?',
+    a: 'Fired clay and concrete barrel tiles last 50 to 75 years (with one underlayment renewal around year 25–30), followed by 24-gauge concealed-fastener standing seam metal at 45 to 60 years.',
+  },
+  {
+    q: 'Can my home support clay tile if it currently has asphalt shingles?',
+    a: 'Not without structural verification. Clay and concrete tile weighs 850 to 1,100 lbs per square—roughly 3 to 4 times heavier than asphalt shingles—and requires a structural engineer sign-off.',
+  },
+];
+
+const listLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: '2026 US Roofing Materials Cost & ROI Comparison',
+  numberOfItems: ROOF_MATERIALS.length,
+  itemListElement: ROOF_MATERIALS.map((m, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: m.name,
+    url: `${SITE.url}/materials/${m.slug}/`,
+  })),
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Materials', item: `${SITE.url}/materials/` },
+  ],
+};
+---
+
+<BaseLayout
+  title="Roofing Materials Cost & Lifespan Matrix (2026)"
+  description="Compare 2026 US roofing materials side-by-side: architectural shingles, standing seam metal, clay tile, cedar shake, and TPO flat roof cost per square."
+  jsonLd={[listLd, faqLd, breadcrumbLd]}
+>
+  <section class="stripe-mesh-hero border-b py-10 sm:py-14" style="border-color:var(--border)">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 space-y-4">
+      <div class="text-xs font-medium" style="color:var(--muted)">
+        <a href="/" class="hover:underline">Home</a> / <span style="color:var(--ink)">Materials</span>
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-light tracking-[-0.03em]" style="color:var(--ink)">
+        2026 Roofing Materials Cost &amp; ROI Matrix
+      </h1>
+      <p class="text-sm sm:text-base max-w-3xl leading-relaxed" style="color:var(--ink-secondary)">
+        Compare installed cost per roofing square (100 sq ft), rated lifespan, wind uplift, UL 2218 hail class, dead-load weight, and resale recoup across the 5 primary residential roofing systems.
+      </p>
+      <div class="flex flex-wrap gap-2.5 pt-1">
+        <a href="/calculator/" class="ui-btn-primary px-5 py-2.5 text-xs sm:text-sm">Calculate by ZIP Code →</a>
+        <a href="/guides/metal-vs-asphalt-roi/" class="ui-btn-secondary px-5 py-2.5 text-xs sm:text-sm">Metal vs. Asphalt ROI Math</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="py-10 sm:py-14">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 space-y-10">
+      <div class="space-y-3">
+        <h2 class="text-2xl font-light tracking-[-0.02em]" style="color:var(--ink)">
+          Side-by-Side 2026 Specification &amp; Cost Table
+        </h2>
+        <div class="overflow-x-auto ui-card">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr style="background:var(--surface-alt);color:var(--muted)">
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Material</th>
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Mat / Sq</th>
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Labor / Sq</th>
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Lifespan</th>
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Weight / Sq</th>
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Wind / Hail</th>
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider text-right">2k sq ft Avg</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y" style="border-color:var(--border)">
+              {ROOF_MATERIALS.map((m) => {
+                const est = calculateRoofEstimate({ zip: '43215', sqft: 2000, stories: 1, pitchId: '6', materialId: m.id, layers: 1 });
+                return (
+                  <tr>
+                    <td class="px-4 py-3 font-semibold" style="color:var(--ink)">
+                      <a href={`/materials/${m.slug}/`} style="color:var(--accent)" class="hover:underline">{m.name}</a>
+                    </td>
+                    <td class="px-4 py-3 tnum">${m.materialPerSq}</td>
+                    <td class="px-4 py-3 tnum">${m.laborPerSq}</td>
+                    <td class="px-4 py-3 tnum">{m.lifespanYears}</td>
+                    <td class="px-4 py-3 tnum">{m.weightPerSqLbs}</td>
+                    <td class="px-4 py-3 text-xs">{m.windRatingMph} · {m.hailRating}</td>
+                    <td class="px-4 py-3 text-right tnum font-bold" style="color:var(--ink)">${est.typicalTotal.toLocaleString()}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 5 Material Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {ROOF_MATERIALS.map((m) => (
+          <div class="ui-card p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-xs tnum">
+                <span class="font-semibold" style="color:var(--accent)">${m.materialPerSq}/sq mat</span>
+                <span style="color:var(--emerald)">ROI {m.roiRecoupPct}</span>
+              </div>
+              <h3 class="text-lg font-semibold" style="color:var(--ink)">{m.name}</h3>
+              <p class="text-xs leading-relaxed" style="color:var(--muted)">{m.summary}</p>
+              <ul class="space-y-1 text-xs list-disc pl-4 pt-1" style="color:var(--ink-secondary)">
+                <li>Lifespan: <strong>{m.lifespanYears}</strong></li>
+                <li>Wind: <strong>{m.windRatingMph}</strong></li>
+                <li>Weight: <strong>{m.weightPerSqLbs}</strong></li>
+              </ul>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t" style="border-color:var(--border)">
+              <a href={`/materials/${m.slug}/`} class="text-xs font-semibold" style="color:var(--accent)">Full Specs →</a>
+              <a href={`/calculator/?material=${m.id}`} class="ui-btn-secondary px-3 py-1 text-xs">Price in ZIP</a>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <!-- Who Should Skip / When to Call a Licensed Structural Engineer -->
+      <div class="rounded-xl p-5 border space-y-2" style="background:var(--surface-cream);border-color:var(--border)">
+        <h2 class="text-base sm:text-lg font-semibold" style="color:var(--ink)">
+          Who Should Skip Premium Materials / When to Call a Licensed Structural Engineer
+        </h2>
+        <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--ink-secondary)">
+          Skip standing seam metal or barrel tile if you plan to sell within 5 years—resale appraisals rarely recover the $12,000–$22,000 upfront spread over architectural shingles. Always hire a licensed structural engineer before switching from asphalt shingles to clay/concrete tile or natural slate, as dead loads jump from ~280 lbs/sq to 900–1,100 lbs/sq and require truss load-path verification.
+        </p>
+      </div>
+
+      <!-- Authoritative Code & Industry Citations -->
+      <AuthorityCitations contextLabel="Material Wind, Hail & Energy Standards" compact={true} />
+
+      <!-- Contextual Conversion & Local Quote Strip -->
+      <AffiliateShowcase
+        compact={true}
+        sourceTag="materials_hub"
+        heading="Get 3 Itemized Local Bids by Material Spec (2026)"
+        subheading="Compare licensed installers for architectural shingles, 24-gauge standing seam metal, clay tile, cedar shake, or 60-mil TPO."
+      />
+
+      <!-- FAQs + Interactive Jump -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="ui-card p-5 space-y-3">
+          <h2 class="text-lg font-semibold" style="color:var(--ink)">Price Any Material in Your ZIP Code</h2>
+          <p class="text-xs sm:text-sm" style="color:var(--ink-secondary)">
+            Select a material and enter your 5-digit US ZIP code to jump straight into an itemized regional breakdown.
+          </p>
+          <form action="/calculator/" method="get" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input type="text" name="zip" value="33101" maxlength="5" aria-label="ZIP code" class="ui-input tnum px-3 py-2 text-xs font-semibold" />
+            <select name="material" aria-label="Roofing material" class="ui-input px-2.5 py-2 text-xs">
+              {ROOF_MATERIALS.map((m) => <option value={m.id}>{m.shortName}</option>)}
+            </select>
+            <button type="submit" class="ui-btn-primary px-4 py-2 text-xs font-semibold cursor-pointer">Calculate →</button>
+          </form>
+        </div>
+
+        <div class="space-y-2.5">
+          <h2 class="text-lg font-semibold" style="color:var(--ink)">Material Comparison FAQs</h2>
+          {faqs.map((f) => (
+            <details class="ui-card p-4">
+              <summary class="cursor-pointer text-xs sm:text-sm font-semibold" style="color:var(--ink)">{f.q}</summary>
+              <p class="mt-2 text-xs leading-relaxed" style="color:var(--ink-secondary)">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

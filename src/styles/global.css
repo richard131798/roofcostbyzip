@@ -1,0 +1,199 @@
+@import "tailwindcss";
+@source "../../node_modules/@mf/core/src/admin";
+@source "../../node_modules/@mf/core/src/legal";
+
+@layer base {
+  :root,
+  [data-theme="light"] {
+    /* Stripe Financial-Trust Palette (Light Default) */
+    --bg: #FFFFFF;
+    --surface: #FFFFFF;
+    --surface-alt: #F6F9FC;
+    --surface-cream: #F5E9D4;
+    --ink: #0A2540;
+    --ink-secondary: #273951;
+    --muted: #596980;
+    --accent: #635BFF;
+    --accent-deep: #533AFD;
+    --accent-press: #2E2B8C;
+    --accent-soft: #EEF2FF;
+    --accent-ink: #FFFFFF;
+    --emerald: #00A685;
+    --emerald-bright: #00D4AA;
+    --emerald-soft: #E6FBF6;
+    --navy-panel: #0A2540;
+    --navy-panel-alt: #1C1E54;
+    --border: #E3E8EE;
+    --border-input: #A8C3DE;
+    --shadow-card: 0 1px 3px rgba(0, 55, 112, 0.08), 0 1px 2px rgba(0, 55, 112, 0.04);
+    --shadow-float: 0 12px 32px rgba(0, 55, 112, 0.09), 0 2px 6px rgba(0, 55, 112, 0.05);
+    --radius: 12px;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+    --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* Backwards-compatible aliases */
+    --bg-ivory: var(--bg);
+    --bg-paper: var(--surface);
+    --ink-primary: var(--ink);
+    --ink-muted: var(--muted);
+    --accent-sage: var(--emerald);
+    --accent-gold: var(--accent);
+    --border-warm: var(--border);
+  }
+
+  [data-theme="dark"] {
+    /* Stripe Dashboard Dark-App Track */
+    --bg: #0A1628;
+    --surface: #0F2038;
+    --surface-alt: #142946;
+    --surface-cream: #1B2A4A;
+    --ink: #F8FAFC;
+    --ink-secondary: #CBD5E1;
+    --muted: #94A3B8;
+    --accent: #7A73FF;
+    --accent-deep: #635BFF;
+    --accent-press: #4434D4;
+    --accent-soft: rgba(99, 91, 255, 0.18);
+    --accent-ink: #FFFFFF;
+    --emerald: #00D4AA;
+    --emerald-bright: #00D4AA;
+    --emerald-soft: rgba(0, 212, 170, 0.14);
+    --navy-panel: #071120;
+    --navy-panel-alt: #12183A;
+    --border: #203656;
+    --border-input: #34527A;
+    --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.32);
+    --shadow-float: 0 16px 38px rgba(0, 0, 0, 0.45);
+  }
+
+  html {
+    background-color: var(--bg);
+    color: var(--ink);
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01";
+  }
+
+  body {
+    font-feature-settings: "ss01";
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    font-feature-settings: "ss01";
+  }
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum", "ss01";
+}
+
+/* Stripe Atmospheric Gradient Mesh Hero Backdrop */
+.stripe-mesh-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 68% 85% at 12% 10%, rgba(245, 233, 212, 0.72) 0%, transparent 62%),
+    radial-gradient(ellipse 58% 80% at 48% 5%, rgba(99, 91, 255, 0.22) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 75% at 88% 12%, rgba(234, 34, 97, 0.18) 0%, transparent 58%),
+    radial-gradient(ellipse 50% 65% at 74% 48%, rgba(0, 212, 170, 0.16) 0%, transparent 60%),
+    linear-gradient(180deg, var(--surface-alt) 0%, var(--bg) 100%);
+}
+
+[data-theme="dark"] .stripe-mesh-hero {
+  background:
+    radial-gradient(ellipse 65% 80% at 14% 8%, rgba(99, 91, 255, 0.28) 0%, transparent 62%),
+    radial-gradient(ellipse 55% 75% at 86% 12%, rgba(234, 34, 97, 0.2) 0%, transparent 58%),
+    radial-gradient(ellipse 50% 65% at 52% 28%, rgba(0, 212, 170, 0.14) 0%, transparent 60%),
+    linear-gradient(180deg, #0D1D35 0%, var(--bg) 100%);
+}
+
+.ui-card, .paper-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.ui-card-float {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-float);
+}
+
+.ui-card:hover, .paper-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--border));
+}
+
+/* Stripe Pill CTA System */
+.ui-btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 9999px;
+  font-weight: 500;
+  transition: background-color 160ms ease, transform 180ms var(--ease-spring), box-shadow 160ms ease;
+}
+
+.ui-btn-primary:hover {
+  background: var(--accent-deep);
+}
+
+.ui-btn-primary:active {
+  background: var(--accent-press);
+  transform: scale(0.98);
+}
+
+.ui-btn-secondary {
+  background: var(--surface);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-radius: 9999px;
+  font-weight: 500;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 180ms var(--ease-spring);
+}
+
+.ui-btn-secondary:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.ui-input {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.ui-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.spring-press {
+  transition: transform 200ms var(--ease-spring), filter 160ms ease, background-color 160ms ease;
+}
+
+.spring-press:active {
+  transform: scale(0.97);
+}
+
+@view-transition {
+  navigation: auto;
+}
+
+@media print {
+  header, footer, nav, .no-print, button, select, input[type="search"] {
+    display: none !important;
+  }
+  html, body {
+    background: #FFFFFF !important;
+    color: #0A2540 !important;
+  }
+}

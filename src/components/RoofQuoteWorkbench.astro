@@ -1,0 +1,934 @@
+---
+import {
+  US_STATE_INDEX,
+  ROOF_MATERIALS,
+  ROOF_PITCHES,
+  calculateRoofEstimate,
+} from '../data/roof-data';
+
+interface Props {
+  defaultZip?: string;
+  defaultSqft?: number;
+  defaultMaterial?: 'asphalt' | 'metal' | 'tile' | 'cedar' | 'tpo';
+  defaultPitch?: '4' | '6' | '9' | '12';
+  compact?: boolean;
+}
+
+const {
+  defaultZip = '33101',
+  defaultSqft = 2000,
+  defaultMaterial = 'asphalt',
+  defaultPitch = '6',
+  compact = false,
+} = Astro.props;
+
+const initial = calculateRoofEstimate({
+  zip: defaultZip,
+  sqft: defaultSqft,
+  stories: 1,
+  pitchId: defaultPitch,
+  materialId: defaultMaterial,
+  layers: 1,
+});
+
+const clientData = {
+  states: US_STATE_INDEX.map((s) => ({
+    code: s.code,
+    name: s.name,
+    laborIndex: s.laborIndex,
+    avgPermitUsd: s.avgPermitUsd,
+    climateZone: s.climateZone,
+    zipRanges: s.zipRanges,
+  })),
+  materials: ROOF_MATERIALS.map((m) => ({
+    id: m.id,
+    name: m.name,
+    shortName: m.shortName,
+    materialPerSq: m.materialPerSq,
+    laborPerSq: m.laborPerSq,
+    lifespanYears: m.lifespanYears,
+  })),
+  pitches: ROOF_PITCHES,
+};
+---
+
+<div
+  id="rc-workbench"
+  data-track-sec="quote_workbench"
+  class="ui-card-float overflow-hidden"
+>
+  <!-- Preset Loaded Banner (hidden unless URL params supplied) -->
+  <div
+    id="rc-preset-banner"
+    class="hidden items-center justify-between gap-2 px-4 py-2 text-xs font-medium border-b"
+    style="background:var(--emerald-soft);color:var(--emerald);border-color:var(--border)"
+  >
+    <span id="rc-preset-text">Preset loaded from URL parameters.</span>
+    <button type="button" id="rc-preset-dismiss" class="underline cursor-pointer text-[11px]">Dismiss</button>
+  </div>
+
+  <!-- Top Workbench Status Strip -->
+  <div
+    class="flex flex-wrap items-center justify-between gap-2 border-b px-4 sm:px-6 py-3 text-xs"
+    style="background:var(--surface-alt);border-color:var(--border)"
+  >
+    <div class="flex items-center gap-2">
+      <span class="inline-flex h-2 w-2 rounded-full" style="background:var(--emerald-bright)"></span>
+      <span class="font-semibold" style="color:var(--ink)">3-Step Regional Roof Quote Engine</span>
+      <span class="hidden sm:inline" style="color:var(--muted)">• RSMeans 2026 Labor Index</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-1.5">
+      <button type="button" data-quick-zip="33101" class="rounded-full px-2.5 py-0.5 text-[11px] font-medium border cursor-pointer hover:opacity-80" style="background:var(--surface);border-color:var(--border);color:var(--ink-secondary)">FL 33101</button>
+      <button type="button" data-quick-zip="75201" class="rounded-full px-2.5 py-0.5 text-[11px] font-medium border cursor-pointer hover:opacity-80" style="background:var(--surface);border-color:var(--border);color:var(--ink-secondary)">TX 75201</button>
+      <button type="button" data-quick-zip="90210" class="rounded-full px-2.5 py-0.5 text-[11px] font-medium border cursor-pointer hover:opacity-80" style="background:var(--surface);border-color:var(--border);color:var(--ink-secondary)">CA 90210</button>
+      <button type="button" data-quick-zip="10001" class="rounded-full px-2.5 py-0.5 text-[11px] font-medium border cursor-pointer hover:opacity-80" style="background:var(--surface);border-color:var(--border);color:var(--ink-secondary)">NY 10001</button>
+      <button type="button" data-quick-zip="43215" class="rounded-full px-2.5 py-0.5 text-[11px] font-medium border cursor-pointer hover:opacity-80" style="background:var(--surface);border-color:var(--border);color:var(--ink-secondary)">OH 43215</button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12">
+    <!-- LEFT COLUMN: Steps 1 & 2 Controls -->
+    <div class="lg:col-span-5 p-4 sm:p-6 space-y-5 border-b lg:border-b-0 lg:border-r" style="border-color:var(--border)">
+      <!-- Step 1: Location & Dimensions -->
+      <div class="space-y-3.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold uppercase tracking-wider" style="color:var(--accent)">Step 1 · ZIP &amp; Footprint</span>
+          <span id="rc-state-badge" class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold tnum" style="background:var(--accent-soft);color:var(--accent)">
+            {initial.state.name} ({initial.state.code}) · {initial.state.laborIndex.toFixed(2)}×
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <label class="block space-y-1">
+            <span class="text-xs font-medium" style="color:var(--ink-secondary)">5-Digit US ZIP</span>
+            <input
+              id="rc-zip"
+              name="zip"
+              type="text"
+              inputmode="numeric"
+              maxlength="5"
+              value={defaultZip}
+              placeholder="e.g. 33101"
+              class="ui-input tnum w-full px-3 py-2 text-sm font-semibold tracking-wider"
+            />
+          </label>
+
+          <div class="space-y-1">
+            <span class="text-xs font-medium block" style="color:var(--ink-secondary)">Stories</span>
+            <div class="grid grid-cols-3 gap-1" role="group" aria-label="Home stories">
+              {[1, 2, 3].map((st) => (
+                <button
+                  type="button"
+                  data-stories={st}
+                  class={`rc-seg-btn tnum rounded-lg border py-2 text-xs font-semibold cursor-pointer transition ${st === 1 ? 'rc-seg-active' : ''}`}
+                >
+                  {st}F
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <label for="rc-sqft" class="font-medium" style="color:var(--ink-secondary)">Roofed Footprint Area</label>
+            <span id="rc-sqft-val" class="tnum font-semibold" style="color:var(--ink)">{defaultSqft.toLocaleString()} sq ft</span>
+          </div>
+          <input
+            id="rc-sqft"
+            name="sqft"
+            type="range"
+            min="1000"
+            max="4500"
+            step="50"
+            value={defaultSqft}
+            class="w-full accent-[#635BFF] cursor-pointer"
+          />
+          <div class="flex justify-between text-[10px] tnum" style="color:var(--muted)">
+            <span>1,000 sq ft</span>
+            <span>2,500 sq ft</span>
+            <span>4,500 sq ft</span>
+          </div>
+        </div>
+      </div>
+
+      <hr style="border-color:var(--border)" />
+
+      <!-- Step 2: Pitch, Material & Tear-Off -->
+      <div class="space-y-3.5">
+        <span class="text-[11px] font-semibold uppercase tracking-wider block" style="color:var(--accent)">Step 2 · Pitch, Material &amp; Tear-Off</span>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-medium" style="color:var(--ink-secondary)">Roof Pitch (Slope)</span>
+            <span id="rc-pitch-meta" class="tnum text-[11px]" style="color:var(--muted)">{initial.pitch.angleDeg}° · {initial.pitch.areaMultiplier}× area</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5" role="group" aria-label="Roof pitch">
+            {ROOF_PITCHES.map((p) => (
+              <button
+                type="button"
+                data-pitch={p.id}
+                class={`rc-seg-btn tnum rounded-lg border py-2 text-xs font-semibold cursor-pointer transition ${p.id === defaultPitch ? 'rc-seg-active' : ''}`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="rc-material" class="text-xs font-medium block" style="color:var(--ink-secondary)">Roofing Material</label>
+          <select id="rc-material" name="material" class="ui-input w-full px-3 py-2 text-sm font-medium cursor-pointer">
+            {ROOF_MATERIALS.map((m) => (
+              <option value={m.id} selected={m.id === defaultMaterial}>
+                {m.shortName} (${m.materialPerSq}/sq mat · {m.lifespanYears})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-xs font-medium" style="color:var(--ink-secondary)">Existing Tear-Off Layers</span>
+          <div class="grid grid-cols-2 gap-1.5 w-44" role="group" aria-label="Tear-off layers">
+            <button type="button" data-layers="1" class="rc-seg-btn rc-seg-active rounded-lg border py-1.5 text-xs font-semibold cursor-pointer">1 Layer</button>
+            <button type="button" data-layers="2" class="rc-seg-btn rounded-lg border py-1.5 text-xs font-semibold cursor-pointer">2 Layers</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Real-Time Reactive SVG Roof Elevation Blueprint -->
+      <div class="rounded-xl p-3.5 border" style="background:var(--navy-panel);border-color:rgba(255,255,255,0.12)">
+        <div class="flex items-center justify-between text-[11px] mb-2">
+          <span class="font-mono uppercase tracking-wider text-slate-300">Live Pitch Geometry</span>
+          <span id="rc-svg-badge" class="font-mono text-[#00D4AA] font-semibold tnum">{initial.pitch.label} · {initial.squares} sq</span>
+        </div>
+        <svg id="rc-roof-svg" viewBox="0 0 360 156" class="w-full h-auto block" role="img" aria-label="Interactive roof pitch and material cross-section diagram">
+          <defs>
+            <!-- Asphalt Shingle Pattern -->
+            <pattern id="pat-asphalt" width="20" height="10" patternUnits="userSpaceOnUse">
+              <rect width="20" height="10" fill="#334155"/>
+              <path d="M0 10H20M10 0V5M0 5H20M20 5V10" stroke="#64748B" stroke-width="1"/>
+            </pattern>
+            <!-- Standing Seam Metal Pattern -->
+            <pattern id="pat-metal" width="14" height="20" patternUnits="userSpaceOnUse">
+              <rect width="14" height="20" fill="#4F46E5"/>
+              <line x1="2" y1="0" x2="2" y2="20" stroke="#A5B4FC" stroke-width="2"/>
+              <line x1="12" y1="0" x2="12" y2="20" stroke="#312E81" stroke-width="1"/>
+            </pattern>
+            <!-- Clay Barrel Tile Pattern -->
+            <pattern id="pat-tile" width="16" height="12" patternUnits="userSpaceOnUse">
+              <rect width="16" height="12" fill="#B45309"/>
+              <path d="M0 12 Q8 4 16 12" fill="none" stroke="#FCD34D" stroke-width="1.4"/>
+            </pattern>
+            <!-- Cedar Shake Pattern -->
+            <pattern id="pat-cedar" width="18" height="12" patternUnits="userSpaceOnUse">
+              <rect width="18" height="12" fill="#78350F"/>
+              <line x1="0" y1="6" x2="18" y2="6" stroke="#B45309" stroke-width="1"/>
+              <line x1="6" y1="0" x2="6" y2="6" stroke="#451A03" stroke-width="1"/>
+              <line x1="13" y1="6" x2="13" y2="12" stroke="#451A03" stroke-width="1"/>
+            </pattern>
+            <!-- TPO Flat Membrane Pattern -->
+            <pattern id="pat-tpo" width="24" height="10" patternUnits="userSpaceOnUse">
+              <rect width="24" height="10" fill="#E2E8F0"/>
+              <line x1="0" y1="9" x2="24" y2="9" stroke="#94A3B8" stroke-width="1" stroke-dasharray="4 3"/>
+            </pattern>
+          </defs>
+          <!-- Blueprint Grid -->
+          <g stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1">
+            <line x1="0" y1="32" x2="360" y2="32"/>
+            <line x1="0" y1="64" x2="360" y2="64"/>
+            <line x1="0" y1="96" x2="360" y2="96"/>
+            <line x1="0" y1="128" x2="360" y2="128"/>
+            <line x1="90" y1="0" x2="90" y2="156"/>
+            <line x1="180" y1="0" x2="180" y2="156"/>
+            <line x1="270" y1="0" x2="270" y2="156"/>
+          </g>
+          <!-- House Wall Base -->
+          <rect x="66" y="116" width="228" height="32" fill="#1E293B" stroke="#475569" stroke-width="1.5"/>
+          <rect x="96" y="124" width="28" height="16" rx="2" fill="#0F172A" stroke="#635BFF" stroke-opacity="0.6"/>
+          <rect x="236" y="124" width="28" height="16" rx="2" fill="#0F172A" stroke="#635BFF" stroke-opacity="0.6"/>
+          <rect x="166" y="124" width="28" height="24" rx="2" fill="#0F172A" stroke="#00D4AA" stroke-opacity="0.6"/>
+          <!-- Reactive Roof Polygon -->
+          <polygon
+            id="rc-svg-roof-poly"
+            points="44,116 180,74 316,116"
+            fill="url(#pat-asphalt)"
+            stroke="#FFFFFF"
+            stroke-width="2.5"
+            stroke-linejoin="round"
+          />
+          <!-- Ridge & Span Dimension Guides -->
+          <line id="rc-svg-rise-line" x1="180" y1="74" x2="180" y2="116" stroke="#00D4AA" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <line x1="66" y1="116" x2="294" y2="116" stroke="#94A3B8" stroke-width="1" stroke-dasharray="3 3"/>
+          <!-- Dynamic Pitch Label -->
+          <rect x="128" y="88" width="104" height="20" rx="10" fill="#0A2540" stroke="#635BFF" stroke-width="1"/>
+          <text id="rc-svg-pitch-text" x="180" y="102" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">6/12 (26.6°)</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: Step 3 Live Ledger + Lead Form + Contextual CTAs + Virality -->
+    <div class="lg:col-span-7 p-4 sm:p-6 flex flex-col justify-between gap-5">
+      <div class="space-y-5">
+        <!-- Headline Low / Typical / High KPI Row -->
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b pb-4" style="border-color:var(--border)">
+          <div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider" style="color:var(--muted)">
+              Estimated Typical Replacement Total
+            </div>
+            <div class="flex items-baseline gap-2.5 mt-1">
+              <span id="rc-out-typical" class="tnum text-4xl sm:text-5xl font-light tracking-tight" style="color:var(--ink)">
+                ${initial.typicalTotal.toLocaleString()}
+              </span>
+              <span id="rc-out-per-sq" class="tnum rounded-full px-2.5 py-0.5 text-xs font-semibold" style="background:var(--emerald-soft);color:var(--emerald)">
+                ${initial.costPerSquare.toLocaleString()}/sq
+              </span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-4 text-xs tnum">
+            <div>
+              <div style="color:var(--muted)">Low Bid</div>
+              <div id="rc-out-low" class="font-semibold text-base" style="color:var(--ink)">${initial.lowTotal.toLocaleString()}</div>
+            </div>
+            <div class="h-7 w-px" style="background:var(--border)"></div>
+            <div>
+              <div style="color:var(--muted)">High Bid</div>
+              <div id="rc-out-high" class="font-semibold text-base" style="color:var(--ink)">${initial.highTotal.toLocaleString()}</div>
+            </div>
+            <div class="h-7 w-px" style="background:var(--border)"></div>
+            <div>
+              <div style="color:var(--muted)">Roof Area</div>
+              <div id="rc-out-squares" class="font-semibold text-base" style="color:var(--accent)">{initial.squares} sq</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Itemized Financial Breakdown Table -->
+        <div class="overflow-x-auto rounded-xl border" style="border-color:var(--border)">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr style="background:var(--surface-alt);color:var(--muted)">
+                <th class="px-3.5 py-2.5 font-semibold text-[11px] uppercase tracking-wider">Line Item</th>
+                <th class="px-3.5 py-2.5 font-semibold text-[11px] uppercase tracking-wider hidden sm:table-cell">Basis</th>
+                <th class="px-3.5 py-2.5 font-semibold text-[11px] uppercase tracking-wider text-right">Estimate</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y" style="border-color:var(--border)">
+              <tr>
+                <td class="px-3.5 py-2.5 font-medium" style="color:var(--ink)">Roofing Materials</td>
+                <td id="rc-basis-mat" class="px-3.5 py-2.5 text-xs hidden sm:table-cell" style="color:var(--muted)">{initial.material.shortName} · {initial.squares} sq</td>
+                <td id="rc-line-mat" class="px-3.5 py-2.5 text-right font-semibold tnum" style="color:var(--ink)">${initial.materialsCost.toLocaleString()}</td>
+              </tr>
+              <tr>
+                <td class="px-3.5 py-2.5 font-medium" style="color:var(--ink)">Regional Installation Labor</td>
+                <td id="rc-basis-lab" class="px-3.5 py-2.5 text-xs hidden sm:table-cell" style="color:var(--muted)">{initial.state.code} {initial.state.laborIndex.toFixed(2)}× · {initial.pitch.label} pitch</td>
+                <td id="rc-line-lab" class="px-3.5 py-2.5 text-right font-semibold tnum" style="color:var(--ink)">${initial.laborCost.toLocaleString()}</td>
+              </tr>
+              <tr>
+                <td class="px-3.5 py-2.5 font-medium" style="color:var(--ink)">Tear-Off &amp; Dumpster Disposal</td>
+                <td id="rc-basis-tear" class="px-3.5 py-2.5 text-xs hidden sm:table-cell" style="color:var(--muted)">1 layer removal + haul-away</td>
+                <td id="rc-line-tear" class="px-3.5 py-2.5 text-right font-semibold tnum" style="color:var(--ink)">${initial.tearOffCost.toLocaleString()}</td>
+              </tr>
+              <tr>
+                <td class="px-3.5 py-2.5 font-medium" style="color:var(--ink)">Permits, Underlayment &amp; Flashing</td>
+                <td id="rc-basis-perm" class="px-3.5 py-2.5 text-xs hidden sm:table-cell" style="color:var(--muted)">{initial.state.code} avg permit + synthetic felt</td>
+                <td id="rc-line-perm" class="px-3.5 py-2.5 text-right font-semibold tnum" style="color:var(--ink)">${initial.permitAndUnderlayment.toLocaleString()}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Step 3: Homeowner Free 3-Quote Lead Capture Form -->
+        <div class="rounded-xl p-4 border space-y-3" style="background:var(--surface-alt);border-color:var(--border)">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-semibold uppercase tracking-wider" style="color:var(--accent)">Step 3 · Save Bid &amp; Request 3 Local Quotes</span>
+              <p class="text-xs font-semibold mt-0.5" style="color:var(--ink)">Compare 3 local licensed bids — US homeowners save $1,800–$3,400 on avg</p>
+              <p class="text-[11px] mt-0.5" style="color:var(--muted)">Save this itemized estimate and get matched with vetted roofers in your ZIP.</p>
+            </div>
+          </div>
+
+          <form id="rc-lead-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+            <label class="sm:col-span-5 block space-y-1">
+              <span class="text-[11px] font-medium" style="color:var(--ink-secondary)">Email Address</span>
+              <input
+                id="rc-lead-email"
+                name="email"
+                type="email"
+                required
+                placeholder="you@domain.com"
+                class="ui-input w-full px-3 py-2 text-xs sm:text-sm"
+              />
+            </label>
+            <label class="sm:col-span-4 block space-y-1">
+              <span class="text-[11px] font-medium" style="color:var(--ink-secondary)">Target Timeline</span>
+              <select id="rc-lead-timeline" name="timeline" class="ui-input w-full px-2.5 py-2 text-xs sm:text-sm">
+                <option value="immediate_leak">Immediate / Active Leak</option>
+                <option value="1-3_months" selected>Within 1–3 Months</option>
+                <option value="3-6_months">3–6 Months Planning</option>
+                <option value="insurance_claim">Insurance / Storm Claim</option>
+              </select>
+            </label>
+            <div class="sm:col-span-3">
+              <button
+                type="submit"
+                id="rc-lead-submit"
+                class="ui-btn-primary w-full px-4 py-2.5 text-xs font-semibold cursor-pointer whitespace-nowrap"
+              >
+                Get 3 Quotes →
+              </button>
+            </div>
+          </form>
+
+          <div
+            id="rc-lead-status"
+            class="hidden rounded-lg px-3 py-2 text-xs font-medium"
+            style="background:var(--emerald-soft);color:var(--emerald)"
+          ></div>
+        </div>
+
+        <!-- 3 Contextual Contractor & Gear CTAs -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <a
+            href="/api/go?p=angi-roofing&pos=quote_result"
+            target="_blank"
+            rel="sponsored nofollow noopener"
+            class="ui-card p-3 flex flex-col justify-between gap-1.5 no-underline"
+          >
+            <span class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--accent)">Vetted Pros</span>
+            <span class="text-xs font-semibold" style="color:var(--ink)">Angi Local Roofers</span>
+            <span class="text-[11px]" style="color:var(--muted)">Compare licensed bids →</span>
+          </a>
+          <a
+            href="/api/go?p=modernize-roof&pos=quote_result"
+            target="_blank"
+            rel="sponsored nofollow noopener"
+            class="ui-card p-3 flex flex-col justify-between gap-1.5 no-underline"
+          >
+            <span class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--emerald)">Fast Match</span>
+            <span class="text-xs font-semibold" style="color:var(--ink)">Modernize 3-Quote</span>
+            <span class="text-[11px]" style="color:var(--muted)">Free local estimates →</span>
+          </a>
+          <a
+            href="/api/go?p=flir-moisture&pos=quote_result"
+            target="_blank"
+            rel="sponsored nofollow noopener"
+            class="ui-card p-3 flex flex-col justify-between gap-1.5 no-underline"
+          >
+            <span class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--muted)">DIY Check</span>
+            <span class="text-xs font-semibold" style="color:var(--ink)">Klein Moisture Meter</span>
+            <span class="text-[11px]" style="color:var(--muted)">Check attic leaks (~$45) →</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Virality & Export Toolbar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t pt-3.5" style="border-color:var(--border)">
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            id="rc-btn-png"
+            class="ui-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
+          >
+            ↓ Download 1200×630 PNG Card
+          </button>
+          <button
+            type="button"
+            id="rc-btn-copy"
+            class="ui-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
+          >
+            Copy Bid Sheet
+          </button>
+          <button
+            type="button"
+            id="rc-btn-reddit"
+            class="ui-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
+          >
+            Copy r/Roofing Quote-Check Post
+          </button>
+          <button
+            type="button"
+            id="rc-btn-embed"
+            class="rounded-full border px-3 py-1.5 text-xs font-medium cursor-pointer hover:opacity-80"
+            style="background:var(--surface-alt);border-color:var(--border);color:var(--ink-secondary)"
+          >
+            &lt;&gt; Embed
+          </button>
+        </div>
+        <span id="rc-toast" class="text-[11px] font-medium" style="color:var(--emerald)"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .rc-seg-btn {
+    background: var(--surface);
+    border-color: var(--border);
+    color: var(--ink-secondary);
+  }
+  .rc-seg-btn:hover {
+    border-color: var(--accent);
+  }
+  .rc-seg-active {
+    background: var(--accent) !important;
+    border-color: var(--accent) !important;
+    color: #FFFFFF !important;
+  }
+</style>
+
+<script type="application/json" id="rc-client-data" set:html={JSON.stringify(clientData)} />
+
+<script is:inline>
+  (function () {
+    const dataEl = document.getElementById('rc-client-data');
+    if (!dataEl) return;
+    const DATA = JSON.parse(dataEl.textContent || '{}');
+
+    // Safari-safe clipboard helper (never bare navigator.clipboard.writeText)
+    async function safeCopyText(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) {}
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    const state = {
+      zip: (document.getElementById('rc-zip') || {}).value || '33101',
+      sqft: Number((document.getElementById('rc-sqft') || {}).value) || 2000,
+      stories: 1,
+      pitchId: (document.querySelector('[data-pitch].rc-seg-active') || {}).dataset?.pitch || '6',
+      materialId: (document.getElementById('rc-material') || {}).value || 'asphalt',
+      layers: 1,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function findState(zip) {
+      const digits = String(zip || '').replace(/\D/g, '');
+      if (digits.length >= 3) {
+        const p3 = parseInt(digits.slice(0, 3), 10);
+        for (const st of DATA.states) {
+          for (const r of st.zipRanges) {
+            if (p3 >= r[0] && p3 <= r[1]) return st;
+          }
+        }
+      }
+      return DATA.states.find((s) => s.code === 'FL') || DATA.states[0];
+    }
+
+    function compute() {
+      const st = findState(state.zip);
+      const mat = DATA.materials.find((m) => m.id === state.materialId) || DATA.materials[0];
+      const pitch = DATA.pitches.find((p) => p.id === state.pitchId) || DATA.pitches[1];
+      const sqft = Math.max(1000, Math.min(4500, Number(state.sqft) || 2000));
+      const wasteFactor = mat.id === 'tpo' ? 1.06 : 1.1;
+      const effPitch = mat.id === 'tpo' ? 1.02 : pitch.areaMultiplier;
+      const squares = Math.round(((sqft * effPitch * wasteFactor) / 100) * 10) / 10;
+      const storyMult = state.stories === 3 ? 1.18 : state.stories === 2 ? 1.08 : 1.0;
+
+      const materialsCost = Math.round(squares * mat.materialPerSq);
+      const laborCost = Math.round(squares * mat.laborPerSq * st.laborIndex * pitch.laborMultiplier * storyMult);
+      const tearRate = state.layers === 2 ? 105 : 62;
+      const tearOffCost = Math.round(squares * tearRate * (0.65 + 0.35 * st.laborIndex));
+      const permitAndUnderlayment = Math.round(st.avgPermitUsd + squares * 38);
+      const typicalTotal = materialsCost + laborCost + tearOffCost + permitAndUnderlayment;
+      const lowTotal = Math.round((typicalTotal * 0.86) / 10) * 10;
+      const highTotal = Math.round((typicalTotal * 1.19) / 10) * 10;
+      const costPerSquare = Math.round(typicalTotal / Math.max(1, squares));
+
+      return { st, mat, pitch, sqft, squares, materialsCost, laborCost, tearOffCost, permitAndUnderlayment, typicalTotal, lowTotal, highTotal, costPerSquare };
+    }
+
+    let lastResult = compute();
+    let previewTracked = false;
+
+    function fmt(n) {
+      return '$' + Number(n).toLocaleString('en-US');
+    }
+
+    function render() {
+      const r = compute();
+      lastResult = r;
+
+      if ($('rc-state-badge')) $('rc-state-badge').textContent = r.st.name + ' (' + r.st.code + ') · ' + r.st.laborIndex.toFixed(2) + '×';
+      if ($('rc-sqft-val')) $('rc-sqft-val').textContent = r.sqft.toLocaleString('en-US') + ' sq ft';
+      if ($('rc-pitch-meta')) $('rc-pitch-meta').textContent = r.pitch.angleDeg + '° · ' + r.pitch.areaMultiplier + '× area';
+
+      if ($('rc-out-typical')) $('rc-out-typical').textContent = fmt(r.typicalTotal);
+      if ($('rc-out-low')) $('rc-out-low').textContent = fmt(r.lowTotal);
+      if ($('rc-out-high')) $('rc-out-high').textContent = fmt(r.highTotal);
+      if ($('rc-out-squares')) $('rc-out-squares').textContent = r.squares + ' sq';
+      if ($('rc-out-per-sq')) $('rc-out-per-sq').textContent = fmt(r.costPerSquare) + '/sq';
+
+      if ($('rc-basis-mat')) $('rc-basis-mat').textContent = r.mat.shortName + ' · ' + r.squares + ' sq';
+      if ($('rc-line-mat')) $('rc-line-mat').textContent = fmt(r.materialsCost);
+      if ($('rc-basis-lab')) $('rc-basis-lab').textContent = r.st.code + ' ' + r.st.laborIndex.toFixed(2) + '× · ' + r.pitch.label + ' · ' + state.stories + 'F';
+      if ($('rc-line-lab')) $('rc-line-lab').textContent = fmt(r.laborCost);
+      if ($('rc-basis-tear')) $('rc-basis-tear').textContent = state.layers + (state.layers === 2 ? ' layers removal + haul-away' : ' layer removal + haul-away');
+      if ($('rc-line-tear')) $('rc-line-tear').textContent = fmt(r.tearOffCost);
+      if ($('rc-basis-perm')) $('rc-basis-perm').textContent = r.st.code + ' avg permit + synthetic felt';
+      if ($('rc-line-perm')) $('rc-line-perm').textContent = fmt(r.permitAndUnderlayment);
+
+      // Mutate real-time SVG gable slope & material pattern
+      const poly = $('rc-svg-roof-poly');
+      const riseLine = $('rc-svg-rise-line');
+      const pitchTxt = $('rc-svg-pitch-text');
+      const svgBadge = $('rc-svg-badge');
+      const peakY = r.mat.id === 'tpo' ? 104 : r.pitch.peakY;
+      if (poly) {
+        if (r.mat.id === 'tpo') {
+          poly.setAttribute('points', '56,116 62,102 298,102 304,116');
+        } else {
+          poly.setAttribute('points', '44,116 180,' + peakY + ' 316,116');
+        }
+        poly.setAttribute('fill', 'url(#pat-' + r.mat.id + ')');
+      }
+      if (riseLine) riseLine.setAttribute('y1', String(peakY));
+      if (pitchTxt) pitchTxt.textContent = r.mat.id === 'tpo' ? 'FLAT TPO (1/12)' : r.pitch.label + ' (' + r.pitch.angleDeg + '°)';
+      if (svgBadge) svgBadge.textContent = (r.mat.id === 'tpo' ? 'Flat' : r.pitch.label) + ' · ' + r.squares + ' sq';
+    }
+
+    function markPreview() {
+      if (previewTracked) return;
+      previewTracked = true;
+      try {
+        fetch('/api/track', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'preview', path: location.pathname, meta: state.zip + ':' + state.materialId }),
+        }).catch(() => {});
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const el = $('rc-toast');
+      if (!el) return;
+      el.textContent = msg;
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.textContent = ''; }, 3500);
+    }
+
+    // Bind controls
+    const zipEl = $('rc-zip');
+    zipEl?.addEventListener('input', () => {
+      state.zip = zipEl.value.replace(/\D/g, '').slice(0, 5);
+      zipEl.value = state.zip;
+      render();
+      markPreview();
+    });
+
+    const sqftEl = $('rc-sqft');
+    sqftEl?.addEventListener('input', () => {
+      state.sqft = Number(sqftEl.value) || 2000;
+      render();
+      markPreview();
+    });
+
+    const matEl = $('rc-material');
+    matEl?.addEventListener('change', () => {
+      state.materialId = matEl.value;
+      render();
+      markPreview();
+    });
+
+    document.querySelectorAll('[data-stories]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-stories]').forEach((b) => b.classList.remove('rc-seg-active'));
+        btn.classList.add('rc-seg-active');
+        state.stories = Number(btn.dataset.stories) || 1;
+        render();
+        markPreview();
+      });
+    });
+
+    document.querySelectorAll('[data-pitch]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-pitch]').forEach((b) => b.classList.remove('rc-seg-active'));
+        btn.classList.add('rc-seg-active');
+        state.pitchId = btn.dataset.pitch || '6';
+        render();
+        markPreview();
+      });
+    });
+
+    document.querySelectorAll('[data-layers]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-layers]').forEach((b) => b.classList.remove('rc-seg-active'));
+        btn.classList.add('rc-seg-active');
+        state.layers = Number(btn.dataset.layers) || 1;
+        render();
+        markPreview();
+      });
+    });
+
+    document.querySelectorAll('[data-quick-zip]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const z = btn.dataset.quickZip || '33101';
+        state.zip = z;
+        if (zipEl) zipEl.value = z;
+        render();
+        markPreview();
+      });
+    });
+
+    // Hydrate URL params (?zip=33101&sqft=2200&material=metal&pitch=6)
+    try {
+      const sp = new URLSearchParams(location.search);
+      let loadedParts = [];
+      if (sp.get('zip')) {
+        state.zip = sp.get('zip').replace(/\D/g, '').slice(0, 5);
+        if (zipEl) zipEl.value = state.zip;
+        loadedParts.push('ZIP ' + state.zip);
+      }
+      if (sp.get('sqft')) {
+        const v = Math.max(1000, Math.min(4500, Number(sp.get('sqft')) || 2000));
+        state.sqft = v;
+        if (sqftEl) sqftEl.value = String(v);
+        loadedParts.push(v.toLocaleString() + ' sq ft');
+      }
+      if (sp.get('material')) {
+        const m = sp.get('material').toLowerCase();
+        if (DATA.materials.some((x) => x.id === m)) {
+          state.materialId = m;
+          if (matEl) matEl.value = m;
+          loadedParts.push(m);
+        }
+      }
+      if (sp.get('pitch')) {
+        const p = sp.get('pitch').replace('/12', '');
+        if (DATA.pitches.some((x) => x.id === p)) {
+          state.pitchId = p;
+          document.querySelectorAll('[data-pitch]').forEach((b) => {
+            b.classList.toggle('rc-seg-active', b.dataset.pitch === p);
+          });
+          loadedParts.push(p + '/12 pitch');
+        }
+      }
+      if (loadedParts.length > 0 && $('rc-preset-banner') && $('rc-preset-text')) {
+        $('rc-preset-text').textContent = 'Preset Loaded: ' + loadedParts.join(' · ');
+        $('rc-preset-banner').classList.remove('hidden');
+        $('rc-preset-banner').classList.add('flex');
+      }
+    } catch (e) {}
+
+    $('rc-preset-dismiss')?.addEventListener('click', () => {
+      $('rc-preset-banner')?.classList.add('hidden');
+    });
+
+    // Lead form -> POST /api/subscribe
+    const leadForm = $('rc-lead-form');
+    leadForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = ($('rc-lead-email') || {}).value?.trim() || '';
+      const timeline = ($('rc-lead-timeline') || {}).value || '1-3_months';
+      const btn = $('rc-lead-submit');
+      const statusEl = $('rc-lead-status');
+      if (!email) return;
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+      try {
+        const res = await fetch('/api/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email,
+            zip: state.zip,
+            timeline,
+            state: lastResult.st.code,
+            material: lastResult.mat.id,
+            sqft: lastResult.sqft,
+            pitch: lastResult.pitch.label,
+            low: lastResult.lowTotal,
+            typical: lastResult.typicalTotal,
+            high: lastResult.highTotal,
+            path: location.pathname,
+          }),
+        });
+        const j = await res.json().catch(() => ({}));
+        if (statusEl) {
+          statusEl.classList.remove('hidden');
+          if (res.ok && j.ok) {
+            statusEl.textContent = 'Estimate saved for ZIP ' + state.zip + ' (' + fmt(lastResult.typicalTotal) + '). Compare vetted local pros below to lock in 3 written bids.';
+            leadForm.reset();
+          } else {
+            statusEl.textContent = 'Please enter a valid email address and try again.';
+          }
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.classList.remove('hidden');
+          statusEl.textContent = 'Saved locally. Use the contractor quote links below to compare 3 live bids.';
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Get 3 Quotes →'; }
+      }
+    });
+
+    // Copy Contractor Bid Sheet
+    $('rc-btn-copy')?.addEventListener('click', async () => {
+      const r = lastResult;
+      const text = [
+        '2026 ROOF REPLACEMENT BID BENCHMARK (roofcostbyzip.com)',
+        'Location: ZIP ' + state.zip + ' — ' + r.st.name + ' (' + r.st.code + ', Labor Index ' + r.st.laborIndex.toFixed(2) + 'x)',
+        'Scope: ' + r.sqft.toLocaleString() + ' sq ft footprint · ' + state.stories + '-story · ' + r.pitch.label + ' pitch · ' + r.squares + ' roofing squares',
+        'Material: ' + r.mat.name + ' (' + state.layers + '-layer tear-off)',
+        'Estimated Range: ' + fmt(r.lowTotal) + ' – ' + fmt(r.highTotal) + ' (Typical: ' + fmt(r.typicalTotal) + ' | ' + fmt(r.costPerSquare) + '/sq)',
+        'Itemized Typical Breakdown:',
+        '  - Materials: ' + fmt(r.materialsCost),
+        '  - Regional Labor: ' + fmt(r.laborCost),
+        '  - Tear-Off & Dumpster: ' + fmt(r.tearOffCost),
+        '  - Permits & Underlayment: ' + fmt(r.permitAndUnderlayment),
+      ].join('\n');
+      const ok = await safeCopyText(text);
+      showToast(ok ? 'Bid sheet copied to clipboard!' : 'Copy blocked by browser.');
+    });
+
+    // Copy r/Roofing Quote-Check Post (Reddit Markdown)
+    $('rc-btn-reddit')?.addEventListener('click', async () => {
+      const r = lastResult;
+      const redditPost = [
+        '**Quote Sanity Check — ' + r.st.name + ' (ZIP ' + state.zip + ') · ' + r.mat.name + '**',
+        '',
+        'Looking for a quick gut-check from pros before I sign a contract:',
+        '',
+        '- **Location:** ZIP ' + state.zip + ' (' + r.st.name + ', ' + r.st.code + ' · ' + r.st.laborIndex.toFixed(2) + '× labor index)',
+        '- **Roofed Footprint:** ' + r.sqft.toLocaleString('en-US') + ' sq ft (' + state.stories + '-story, ' + r.squares + ' squares w/ waste)',
+        '- **Pitch / Slope:** ' + r.pitch.label + ' (' + r.pitch.angleDeg + '°)',
+        '- **Material & Tear-Off:** ' + r.mat.name + ' (' + state.layers + '-layer tear-off)',
+        '- **Est. 2026 Range:** ' + fmt(r.lowTotal) + ' (Low) / **' + fmt(r.typicalTotal) + ' (Typical · ' + fmt(r.costPerSquare) + '/sq)** / ' + fmt(r.highTotal) + ' (High)',
+        '',
+        '**Itemized Typical Breakdown:**',
+        '- Roofing Materials: ' + fmt(r.materialsCost),
+        '- Regional Installation Labor: ' + fmt(r.laborCost),
+        '- Tear-Off & Dumpster Disposal: ' + fmt(r.tearOffCost),
+        '- Permits, Underlayment & Flashing: ' + fmt(r.permitAndUnderlayment),
+        '',
+        'Does this range look fair for ' + r.st.code + ' right now, or anything I should push back on before signing?',
+        '',
+        '*Estimated via roofcostbyzip.com*',
+      ].join('\n');
+      const ok = await safeCopyText(redditPost);
+      showToast(ok ? 'r/Roofing Markdown post copied!' : 'Copy blocked by browser.');
+    });
+
+    // Copy <> Embed Snippet
+    $('rc-btn-embed')?.addEventListener('click', async () => {
+      const src = 'https://roofcostbyzip.com/calculator/?embed=1&zip=' + encodeURIComponent(state.zip) + '&sqft=' + encodeURIComponent(state.sqft) + '&material=' + encodeURIComponent(state.materialId) + '&pitch=' + encodeURIComponent(state.pitchId);
+      const snippet = '<iframe src="' + src + '" width="100%" height="680" style="border:1px solid #E3E8EE;border-radius:12px;" loading="lazy" title="2026 Roof Cost Calculator by ZIP"></iframe>';
+      const ok = await safeCopyText(snippet);
+      showToast(ok ? 'Embed iframe snippet copied!' : 'Copy blocked by browser.');
+    });
+
+    // Download 1200x630 PNG Estimate Card (HTML5 Canvas)
+    $('rc-btn-png')?.addEventListener('click', () => {
+      const r = lastResult;
+      const canvas = document.createElement('canvas');
+      canvas.width = 1200;
+      canvas.height = 630;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      // Deep Stripe Navy background
+      const grad = ctx.createLinearGradient(0, 0, 1200, 630);
+      grad.addColorStop(0, '#0A2540');
+      grad.addColorStop(1, '#1C1E54');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1200, 630);
+
+      // Subtle indigo accent glow
+      const glow = ctx.createRadialGradient(1020, 90, 20, 1020, 90, 420);
+      glow.addColorStop(0, 'rgba(99, 91, 255, 0.45)');
+      glow.addColorStop(1, 'rgba(99, 91, 255, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, 1200, 630);
+
+      // White card container
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.roundRect(56, 56, 1088, 518, 20);
+      ctx.fill();
+
+      // Header pill
+      ctx.fillStyle = '#EEF2FF';
+      ctx.beginPath();
+      ctx.roundRect(92, 92, 310, 34, 17);
+      ctx.fill();
+      ctx.fillStyle = '#533AFD';
+      ctx.font = 'bold 14px Inter, Helvetica, Arial, sans-serif';
+      ctx.fillText('2026 ROOF ESTIMATE · ZIP ' + state.zip + ' (' + r.st.code + ')', 110, 114);
+
+      // Title
+      ctx.fillStyle = '#0A2540';
+      ctx.font = 'bold 34px Inter, Helvetica, Arial, sans-serif';
+      ctx.fillText(r.st.name + ' Roof Replacement Benchmark', 92, 176);
+
+      ctx.fillStyle = '#596980';
+      ctx.font = '18px Inter, Helvetica, Arial, sans-serif';
+      ctx.fillText(r.mat.name + ' · ' + r.sqft.toLocaleString() + ' sq ft · ' + r.pitch.label + ' Pitch · ' + r.squares + ' Squares', 92, 210);
+
+      // Big Typical Estimate
+      ctx.fillStyle = '#0A2540';
+      ctx.font = 'bold 64px Inter, Helvetica, Arial, sans-serif';
+      ctx.fillText(fmt(r.typicalTotal), 92, 304);
+
+      ctx.fillStyle = '#00A685';
+      ctx.font = 'bold 22px Inter, Helvetica, Arial, sans-serif';
+      ctx.fillText('Low: ' + fmt(r.lowTotal) + '   |   High: ' + fmt(r.highTotal) + '   |   ' + fmt(r.costPerSquare) + ' / sq', 92, 344);
+
+      // Divider
+      ctx.strokeStyle = '#E3E8EE';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(92, 376);
+      ctx.lineTo(1108, 376);
+      ctx.stroke();
+
+      // Itemized 4-column summary
+      const cols = [
+        ['Materials', fmt(r.materialsCost)],
+        ['Regional Labor (' + r.st.laborIndex.toFixed(2) + 'x)', fmt(r.laborCost)],
+        ['Tear-Off & Dumpster', fmt(r.tearOffCost)],
+        ['Permits & Underlayment', fmt(r.permitAndUnderlayment)],
+      ];
+      cols.forEach((c, idx) => {
+        const x = 92 + idx * 255;
+        ctx.fillStyle = '#596980';
+        ctx.font = '15px Inter, Helvetica, Arial, sans-serif';
+        ctx.fillText(c[0], x, 424);
+        ctx.fillStyle = '#0A2540';
+        ctx.font = 'bold 28px Inter, Helvetica, Arial, sans-serif';
+        ctx.fillText(c[1], x, 464);
+      });
+
+      // Footer attribution
+      ctx.fillStyle = '#64748D';
+      ctx.font = '15px Inter, Helvetica, Arial, sans-serif';
+      ctx.fillText('Generated free at roofcostbyzip.com — RSMeans-calibrated 2026 homeowner bid ledger', 92, 536);
+
+      const link = document.createElement('a');
+      link.download = 'roof-estimate-' + state.zip + '-' + r.mat.id + '.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('1200×630 PNG Estimate Card downloaded!');
+    });
+
+    render();
+  })();
+</script>

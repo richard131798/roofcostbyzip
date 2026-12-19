@@ -1,0 +1,149 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import RoofQuoteWorkbench from '../components/RoofQuoteWorkbench.astro';
+import AuthorityCitations from '../components/AuthorityCitations.astro';
+import { SITE } from '../config/site';
+import { ROOF_PITCHES } from '../data/roof-data';
+
+const calcFaqs = [
+  {
+    q: 'Should I enter total home square footage or ground-level roof footprint?',
+    a: 'Enter your ground-level roofed footprint (first-floor living area plus attached garage). For a 2,400 sq ft two-story colonial, the roofed footprint is typically 1,350 to 1,550 sq ft—select "2F" for stories so steep-access staging labor is priced accurately.',
+  },
+  {
+    q: 'How many roofing squares are needed for a 2,200 sq ft house?',
+    a: 'At a standard 6/12 roof pitch (1.118x multiplier) with 10% hip-and-valley waste, a 2,200 sq ft footprint requires 27.1 roofing squares (contractors order 28 full squares or 84 bundles of architectural shingles).',
+  },
+  {
+    q: 'Can I embed this roof cost calculator on my real estate or contracting blog?',
+    a: 'Yes. Click the "<> Embed" button in the workbench toolbar to copy a clean iframe snippet using ?embed=1 mode with pre-filled ZIP, square footage, material, and pitch parameters.',
+  },
+];
+
+const appLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'RoofCostByZIP Interactive Roof Replacement Calculator',
+  url: `${SITE.url}/calculator/`,
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Any',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: calcFaqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Calculator', item: `${SITE.url}/calculator/` },
+  ],
+};
+---
+
+<BaseLayout
+  title="Roof Cost Calculator by ZIP (2026 Live Ledger)"
+  description="Free 2026 US roof replacement calculator by 5-digit ZIP code. Adjust roof pitch, footprint, stories, material, and tear-off layers with instant PNG export."
+  jsonLd={[appLd, faqLd, breadcrumbLd]}
+>
+  <section class="stripe-mesh-hero border-b py-6 sm:py-10" style="border-color:var(--border)">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 space-y-5">
+      <div class="space-y-1.5 embed-hide">
+        <div class="text-xs font-medium" style="color:var(--muted)">
+          <a href="/" class="hover:underline">Home</a> / <span style="color:var(--ink)">Calculator</span>
+        </div>
+        <h1 class="text-2xl sm:text-4xl font-light tracking-[-0.025em]" style="color:var(--ink)">
+          2026 Interactive Roof Cost Calculator by ZIP
+        </h1>
+        <p class="text-xs sm:text-sm max-w-2xl" style="color:var(--ink-secondary)">
+          Configure your 5-digit US ZIP code, footprint, roof pitch, material, and tear-off layers. Export a 1200×630 PNG estimate card or copy a contractor bid verification sheet.
+        </p>
+      </div>
+
+      <RoofQuoteWorkbench defaultZip="33101" defaultSqft={2000} defaultMaterial="asphalt" defaultPitch="6" />
+    </div>
+  </section>
+
+  <!-- Reference Pitch & Square Conversion Table -->
+  <section class="py-10 sm:py-14 embed-hide" data-track-sec="pitch_conversion_table">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 space-y-8">
+      <div class="space-y-2">
+        <span class="text-[11px] font-semibold uppercase tracking-wider" style="color:var(--accent)">Engineering Reference</span>
+        <h2 class="text-2xl sm:text-3xl font-light tracking-[-0.02em]" style="color:var(--ink)">
+          Roof Pitch Multiplier &amp; Square Conversion Table
+        </h2>
+        <p class="text-xs sm:text-sm max-w-3xl" style="color:var(--ink-secondary)">
+          Roofing estimators calculate actual surface area by multiplying the horizontal roofed footprint by the slope factor, then adding 10% waste for straight gables or 15% for multi-valley hip roofs.
+        </p>
+      </div>
+
+      <div class="overflow-x-auto ui-card">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead>
+            <tr style="background:var(--surface-alt);color:var(--muted)">
+              <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Pitch (Rise/Run)</th>
+              <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Slope Angle</th>
+              <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Area Multiplier</th>
+              <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Labor Factor</th>
+              <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">2,000 sq ft Squares (+10% Waste)</th>
+              <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Crew Safety Classification</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y" style="border-color:var(--border)">
+            {ROOF_PITCHES.map((p) => {
+              const sq2k = Math.round(((2000 * p.areaMultiplier * 1.1) / 100) * 10) / 10;
+              return (
+                <tr>
+                  <td class="px-4 py-3 font-semibold tnum" style="color:var(--ink)">{p.label}</td>
+                  <td class="px-4 py-3 tnum">{p.angleDeg}°</td>
+                  <td class="px-4 py-3 tnum font-medium">{p.areaMultiplier.toFixed(3)}×</td>
+                  <td class="px-4 py-3 tnum font-medium">{p.laborMultiplier.toFixed(2)}×</td>
+                  <td class="px-4 py-3 tnum font-semibold" style="color:var(--accent)">{sq2k} squares</td>
+                  <td class="px-4 py-3 text-xs" style="color:var(--muted)">{p.walkability}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="ui-card p-5 space-y-3">
+          <h2 class="text-lg font-semibold" style="color:var(--ink)">Quick Calibration Rules Before Getting Bids</h2>
+          <ul class="space-y-2 text-xs sm:text-sm list-disc pl-4 leading-relaxed" style="color:var(--ink-secondary)">
+            <li><strong>Two-story homes:</strong> Use the ground-level roofed footprint (not total heated floor area) and select <strong>2F</strong> to add 8% staging labor.</li>
+            <li><strong>Double tear-off:</strong> Removing 2 existing shingle layers adds $40–$55 per square in labor and extra landfill tonnage.</li>
+            <li><strong>Decking allowance:</strong> Budget $75–$115 per rotted 4×8 OSB plywood sheet discovered after tear-off.</li>
+            <li><strong>Next steps:</strong> Explore <a href="/states/" class="underline" style="color:var(--accent)">50-state building codes</a>, compare <a href="/materials/" class="underline" style="color:var(--accent)">5 roofing materials</a>, or read our <a href="/guides/how-to-compare-roofer-quotes/" class="underline" style="color:var(--accent)">3-bid comparison checklist</a>.</li>
+          </ul>
+          <div class="pt-2 flex flex-wrap gap-2">
+            <a href="/states/" class="ui-btn-primary px-3.5 py-2 text-xs font-semibold">50-State Labor Index →</a>
+            <a href="/materials/" class="ui-btn-secondary px-3.5 py-2 text-xs font-semibold">Compare 5 Materials</a>
+            <a href="/calculator/?zip=75201&sqft=2200&material=metal&pitch=6" class="ui-btn-secondary px-3.5 py-2 text-xs font-semibold">Load TX Metal Preset</a>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <h2 class="text-lg font-semibold" style="color:var(--ink)">Calculator FAQs</h2>
+          {calcFaqs.map((f) => (
+            <details class="ui-card p-4">
+              <summary class="cursor-pointer text-xs sm:text-sm font-semibold" style="color:var(--ink)">{f.q}</summary>
+              <p class="mt-2 text-xs leading-relaxed" style="color:var(--ink-secondary)">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+
+      <AuthorityCitations contextLabel="2026 Engineering & Code Sources" compact={true} />
+    </div>
+  </section>
+</BaseLayout>

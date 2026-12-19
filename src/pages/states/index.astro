@@ -1,0 +1,226 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AuthorityCitations from '../../components/AuthorityCitations.astro';
+import AffiliateShowcase from '../../components/AffiliateShowcase.astro';
+import { SITE } from '../../config/site';
+import { US_STATE_INDEX, DEEP_STATE_PROFILES, calculateRoofEstimate } from '../../data/roof-data';
+
+const stateRows = US_STATE_INDEX.map((st) => {
+  const asphalt = calculateRoofEstimate({ zip: st.sampleZip, sqft: 2000, stories: 1, pitchId: '6', materialId: 'asphalt', layers: 1 });
+  const metal = calculateRoofEstimate({ zip: st.sampleZip, sqft: 2000, stories: 1, pitchId: '6', materialId: 'metal', layers: 1 });
+  return { ...st, asphaltTypical: asphalt.typicalTotal, metalTypical: metal.typicalTotal };
+});
+
+const faqs = [
+  {
+    q: 'Which US states have the highest roof replacement costs in 2026?',
+    a: 'Hawaii (1.38x), Alaska (1.34x), New York (1.32x), California (1.28x), and New Jersey (1.25x) carry the highest regional labor and permit costs, pushing a 2,000 sq ft shingle replacement to $15,500–$19,800.',
+  },
+  {
+    q: 'Which US states have the most affordable roofing labor in 2026?',
+    a: 'Mississippi (0.84x), Arkansas (0.86x), Alabama (0.87x), Oklahoma (0.88x), and Texas (0.91x) have the lowest labor multipliers, keeping standard 2,000 sq ft asphalt shingle replacements near $11,200–$12,800.',
+  },
+  {
+    q: 'Why do building permits vary so much by state and county?',
+    a: 'Municipalities with strict hurricane uplift inspections (Florida HVHZ, coastal Texas) or Title 24 energy compliance (California) require plan review and mid-roof nail inspections, lifting permit fees from $250 to $800+.',
+  },
+];
+
+const listLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: '2026 US Roof Replacement Cost by State (50-State Index)',
+  numberOfItems: US_STATE_INDEX.length,
+  itemListElement: DEEP_STATE_PROFILES.map((s, idx) => ({
+    '@type': 'ListItem',
+    position: idx + 1,
+    name: `${s.name} Roof Replacement Cost`,
+    url: `${SITE.url}/states/${s.slug}/`,
+  })),
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'States', item: `${SITE.url}/states/` },
+  ],
+};
+---
+
+<BaseLayout
+  title="Roof Replacement Cost by State (2026 50-State Index)"
+  description="Compare 2026 US roof replacement costs across all 50 states. View RSMeans regional labor multipliers, average permits, and asphalt vs metal benchmarks."
+  jsonLd={[listLd, faqLd, breadcrumbLd]}
+>
+  <section class="stripe-mesh-hero border-b py-10 sm:py-14" style="border-color:var(--border)">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 space-y-4">
+      <div class="text-xs font-medium" style="color:var(--muted)">
+        <a href="/" class="hover:underline">Home</a> / <span style="color:var(--ink)">States</span>
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-light tracking-[-0.03em]" style="color:var(--ink)">
+        2026 Roof Replacement Cost by State
+      </h1>
+      <p class="text-sm sm:text-base max-w-3xl leading-relaxed" style="color:var(--ink-secondary)">
+        Regional labor multipliers swing identical 25-square roof replacements by more than $5,500 between the Gulf South and coastal Northeast or California. Filter all 50 states below or open a deep-dive state code guide.
+      </p>
+      <div class="flex flex-wrap gap-2.5 pt-1">
+        <a href="/calculator/" class="ui-btn-primary px-5 py-2.5 text-xs sm:text-sm">Launch ZIP Calculator →</a>
+        <a href="/materials/" class="ui-btn-secondary px-5 py-2.5 text-xs sm:text-sm">Compare 5 Materials</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="py-10 sm:py-14">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 space-y-10">
+      <!-- 10 Deep-Dive State Cards -->
+      <div class="space-y-4">
+        <h2 class="text-2xl font-light tracking-[-0.02em]" style="color:var(--ink)">
+          10 High-Volume State Code &amp; Insurance Guides
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+          {DEEP_STATE_PROFILES.map((st) => {
+            const row = stateRows.find((r) => r.code === st.code)!;
+            return (
+              <a href={`/states/${st.slug}/`} class="ui-card p-4 flex flex-col justify-between gap-3 no-underline">
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-bold" style="color:var(--accent)">{st.code}</span>
+                    <span class="tnum font-semibold" style="color:var(--emerald)">{row.laborIndex.toFixed(2)}×</span>
+                  </div>
+                  <div class="text-base font-semibold" style="color:var(--ink)">{st.name}</div>
+                  <div class="text-[11px]" style="color:var(--muted)">{row.climateZone}</div>
+                </div>
+                <div class="border-t pt-2 flex justify-between text-xs tnum" style="border-color:var(--border)">
+                  <span style="color:var(--muted)">Shingle avg</span>
+                  <span class="font-bold" style="color:var(--ink)">${row.asphaltTypical.toLocaleString()}</span>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      </div>
+
+      <!-- Filterable 50-State Table -->
+      <div class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h2 class="text-2xl font-light tracking-[-0.02em]" style="color:var(--ink)">
+            Complete 50-State + DC Regional Cost Table
+          </h2>
+          <input
+            id="state-search"
+            type="search"
+            placeholder="Filter state or code (e.g. TX, Ohio)..."
+            class="ui-input px-3.5 py-2 text-xs sm:text-sm w-full sm:w-64"
+          />
+        </div>
+
+        <div class="overflow-x-auto ui-card">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse" id="state-index-table">
+            <thead>
+              <tr style="background:var(--surface-alt);color:var(--muted)">
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">State</th>
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Labor Index</th>
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">Avg Permit</th>
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider text-right">Asphalt (2k sq ft)</th>
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider text-right">Metal (2k sq ft)</th>
+                <th class="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider text-right">Calculator</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y" style="border-color:var(--border)">
+              {stateRows.map((r) => (
+                <tr data-state-row={`${r.name.toLowerCase()} ${r.code.toLowerCase()} ${r.climateZone.toLowerCase()}`}>
+                  <td class="px-4 py-2.5 font-semibold" style="color:var(--ink)">
+                    {r.featured ? (
+                      <a href={`/states/${r.slug}/`} style="color:var(--accent)" class="hover:underline">
+                        {r.name} ({r.code})
+                      </a>
+                    ) : (
+                      <span>{r.name} ({r.code})</span>
+                    )}
+                  </td>
+                  <td class="px-4 py-2.5 tnum">{r.laborIndex.toFixed(2)}×</td>
+                  <td class="px-4 py-2.5 tnum">${r.avgPermitUsd}</td>
+                  <td class="px-4 py-2.5 text-right tnum font-semibold" style="color:var(--ink)">${r.asphaltTypical.toLocaleString()}</td>
+                  <td class="px-4 py-2.5 text-right tnum" style="color:var(--ink-secondary)">${r.metalTypical.toLocaleString()}</td>
+                  <td class="px-4 py-2.5 text-right">
+                    <a href={`/calculator/?zip=${r.sampleZip}&sqft=2000&material=asphalt&pitch=6`} class="text-xs font-semibold" style="color:var(--accent)">
+                      ZIP {r.sampleZip} →
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Who Should Skip / When to Call a Licensed Structural Engineer -->
+      <div class="rounded-xl p-5 border space-y-2" style="background:var(--surface-cream);border-color:var(--border)">
+        <h2 class="text-base sm:text-lg font-semibold" style="color:var(--ink)">
+          Who Should Skip State Averages / When to Call a Licensed Structural Engineer
+        </h2>
+        <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--ink-secondary)">
+          Skip relying on statewide averages alone if your property sits inside a designated High-Velocity Hurricane Zone (Miami-Dade/Broward), a Texas TDI coastal windstorm county, or a historic district requiring custom slate/copper assemblies. Call a licensed structural engineer before signing any contract if you observe a sagging ridge line, cracked truss chords, storm-compromised rafters, or plan to upgrade from lightweight asphalt shingles (240–320 lbs/sq) to clay or concrete tile (850–1,100 lbs/sq).
+        </p>
+      </div>
+
+      <!-- Authoritative Code & Industry Citations -->
+      <AuthorityCitations contextLabel="50-State Building Codes & Uplift Standards" compact={true} />
+
+      <!-- Contextual Conversion & Local Quote Strip -->
+      <AffiliateShowcase
+        compact={true}
+        sourceTag="states_hub"
+        heading="Compare 3 Licensed Local Roofers in Your State (2026)"
+        subheading="Benchmark your state labor index against 3 written contractor bids or inspect attic decking moisture before signing."
+      />
+
+      <!-- Key Takeaways + FAQs -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="ui-card p-5 space-y-3">
+          <h2 class="text-lg font-semibold" style="color:var(--ink)">Key Regional Drivers in 2026</h2>
+          <ul class="space-y-2 text-xs sm:text-sm list-disc pl-4 leading-relaxed" style="color:var(--ink-secondary)">
+            <li><strong>Hurricane &amp; Windstorm States (FL, coastal TX, NC):</strong> Secondary peel-and-stick water barriers and 6-nail uplift patterns add $1,100–$2,400 per roof.</li>
+            <li><strong>Snow-Belt States (NY, OH, PA, IL, MN):</strong> Dual-course 6-foot ice-and-water shield is code-mandated along eaves and valleys.</li>
+            <li><strong>Wildfire &amp; Cool Roof States (CA, AZ):</strong> Class A fire assemblies and CRRC reflective ratings restrict combustible wood shakes.</li>
+          </ul>
+        </div>
+        <div class="space-y-2.5">
+          <h2 class="text-lg font-semibold" style="color:var(--ink)">State Pricing FAQs</h2>
+          {faqs.map((f) => (
+            <details class="ui-card p-4">
+              <summary class="cursor-pointer text-xs sm:text-sm font-semibold" style="color:var(--ink)">{f.q}</summary>
+              <p class="mt-2 text-xs leading-relaxed" style="color:var(--ink-secondary)">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    (function () {
+      const inp = document.getElementById('state-search');
+      const rows = document.querySelectorAll('[data-state-row]');
+      inp?.addEventListener('input', () => {
+        const q = (inp.value || '').trim().toLowerCase();
+        rows.forEach((tr) => {
+          const hay = tr.getAttribute('data-state-row') || '';
+          tr.style.display = !q || hay.includes(q) ? '' : 'none';
+        });
+      });
+    })();
+  </script>
+</BaseLayout>

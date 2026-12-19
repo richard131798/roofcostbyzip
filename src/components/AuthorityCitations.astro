@@ -1,0 +1,76 @@
+---
+interface Props {
+  contextLabel?: string;
+  compact?: boolean;
+}
+
+const {
+  contextLabel = 'Building Codes, Wind Uplift & Roofing Standards',
+  compact = false,
+} = Astro.props;
+
+const sources = [
+  {
+    org: 'NRCA',
+    title: 'National Roofing Contractors Association — Steep-Slope & Low-Slope Manuals',
+    url: 'https://www.nrca.net/',
+    note: 'Industry installation standards for flashing, underlayment, ventilation, and roof-deck fastening.',
+  },
+  {
+    org: 'ICC IRC',
+    title: 'International Code Council — IRC Chapter 9 Roof Assemblies',
+    url: 'https://www.iccsafe.org/',
+    note: 'Model residential code governing tear-off layer limits, ice barriers, drip edge, and wind ratings.',
+  },
+  {
+    org: 'EPA Energy Star',
+    title: 'U.S. EPA Energy Star — Cool Roof Solar Reflectance Criteria',
+    url: 'https://www.energystar.gov/',
+    note: 'Reflective roof emissivity benchmarks used by state energy codes such as California Title 24.',
+  },
+  {
+    org: 'FEMA',
+    title: 'FEMA Building Science — Wind, Hail & Hurricane Roof Mitigation',
+    url: 'https://www.fema.gov/',
+    note: 'Federal hazard mitigation guidance on secondary water barriers, ring-shank re-nailing, and uplift loads.',
+  },
+];
+---
+
+<aside
+  class={`ui-card ${compact ? 'p-4 sm:p-5' : 'p-5 sm:p-6'} space-y-3`}
+  aria-label="Authoritative roofing code and industry references"
+>
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-base sm:text-lg font-semibold" style="color:var(--ink)">
+      Authoritative Sources &amp; Code References
+    </h2>
+    <span
+      class="rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider"
+      style="background:var(--surface-alt);color:var(--muted)"
+    >
+      {contextLabel}
+    </span>
+  </div>
+  <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs leading-relaxed" style="color:var(--ink-secondary)">
+    {sources.map((s) => (
+      <li class="rounded-lg border p-3 space-y-1" style="background:var(--surface-alt);border-color:var(--border)">
+        <div class="flex items-center gap-1.5">
+          <span class="font-mono text-[10px] font-bold uppercase px-1.5 py-0.5 rounded" style="background:var(--accent-soft);color:var(--accent)">
+            {s.org}
+          </span>
+          <a
+            href={s.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-semibold underline hover:opacity-80"
+            style="color:var(--ink)"
+          >
+            {s.title}
+          </a>
+        </div>
+        <p class="text-[11px]" style="color:var(--muted)">{s.note}</p>
+      </li>
+    ))}
+  </ul>
+</aside>

@@ -1,0 +1,23 @@
+# RoofCostByZIP
+
+> 2026 US Roof Replacement Cost Calculator by ZIP Code (RSMeans-Calibrated Regional Index)
+
+## Key Pages
+- [Home](https://roofcostbyzip.com/): 3-step US roof replacement cost calculator by 5-digit ZIP code, 50-state cost index, and methodology
+- [Roof Cost Calculator](https://roofcostbyzip.com/calculator/): Dedicated interactive roof quote workbench with pitch geometry SVG, square converter, and PNG bid sheet export
+- [State Roof Cost Index](https://roofcostbyzip.com/states/): Regional labor index and building code guides across all 50 US states (deep dives for FL, TX, CA, NY, OH, PA, GA, NC, IL, AZ)
+- [Roofing Materials](https://roofcostbyzip.com/materials/): Cost per square, lifespan, wind/hail ratings, and ROI for Architectural Shingles, Standing Seam Metal, Clay Tile, Cedar Shake, and TPO Flat Roofs
+- [Homeowner Guides](https://roofcostbyzip.com/guides/): Practical 2026 cost-per-square benchmarks, insurance claim checklists, roofer bid comparisons, and ROI analyses
+- [Editorial Docs](https://roofcostbyzip.com/docs/): Research notes, pricing methodology, and regional updates
+- [About](https://roofcostbyzip.com/about/): Editorial standards and RSMeans/NRCA/ICC methodology
+- [Privacy](https://roofcostbyzip.com/privacy/): Privacy and cookie policy
+- [Terms](https://roofcostbyzip.com/terms/): Terms of use
+- [Affiliate Disclosure & Refund Policy](https://roofcostbyzip.com/refund/): FTC affiliate disclosure and third-party quote disclaimer
+
+## Agentic & MCP Discovery
+- [AI Catalog (ARD 1.0)](https://roofcostbyzip.com/.well-known/ai-catalog.json): Machine-readable catalog of read-only MCP resources
+- [MCP Server Card](https://roofcostbyzip.com/mcp/server-card): Tool schemas and Streamable HTTP transport metadata
+- [Read-Only MCP Endpoint](https://roofcostbyzip.com/mcp): JSON-RPC 2.0 Streamable HTTP endpoint (`tools/list`, `tools/call`)
+
+## Contact
+- Email: help@roofcostbyzip.com
